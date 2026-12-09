@@ -217,7 +217,7 @@ export default {
       opens: { samples: ['s_lit'], assays: ['a_cross'] } },
 
     { id: 'bench', name: '研究室的工作檯', at: [7.0, -1.0], is: 'screen', bench: true,
-      art: { kind: 'funnel', steps: [['收案', 111], ['做出細胞', 110], ['接受輸注', 101]], mid: '每一層都少掉幾個人', hidden: true },
+      art: { kind: 'funnel', steps: [['收案', 111], ['做出細胞', 110], ['接受輸注', 101]], mid: [['沒上車的', '10 人']], hidden: true },
       look: '螢幕上停著一張漏斗圖，從上到下每一層都少掉幾個人。鍵盤旁邊壓著一張空白申請單：資料、方法、跟什麼比，三欄都要填。',
       opens: { samples: ['s_rescue', 's_blood'], assays: ['a_rate', 'a_ongoing', 'a_ae', 'a_kinetics'] } }
   ],

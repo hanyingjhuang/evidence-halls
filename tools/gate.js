@@ -54,11 +54,13 @@ const ENGINE = (() => {
     take();
     return out;
   };
-  /* Which art fields each kind cannot do without. Naming a kind is not enough:
-     every FACE function reads `a.<field>`, and the ones it dereferences
-     (`a.rows.forEach`, `a.pts.map`) throw when the field is absent, which takes
-     the whole room down rather than drawing something plain. */
-  const needs = () => {
+  /* Actually paint every art block, rather than guessing which fields matter.
+     The FACE painters only touch the drawing context, the art object and a few
+     ink and font constants, so they run here against a context that records
+     nothing. A missing field throws, and so does a field of the wrong shape —
+     `mid` as a string where the painter walks it as pairs, which is the defect
+     that reached T02 and T05 and which no presence check could see. */
+  const painters = (() => {
     const at = src.indexOf('const FACE = {');
     if (at < 0) return null;
     let i = src.indexOf('{', at), depth = 0, end = i;
@@ -66,17 +68,30 @@ const ENGINE = (() => {
       if (src[end] === '{') depth++;
       else if (src[end] === '}' && --depth === 0) break;
     }
-    const out = {};
-    for (const part of src.slice(i + 1, end).split(/\n  (?=[a-z]+\(c, w, h, a\))/)) {
-      const m = part.match(/^\s*(?:\/\*[\s\S]*?\*\/\s*)?([a-z]+)\(/);
-      if (!m) continue;
-      out[m[1]] = [...new Set([...part.matchAll(/\ba\.([a-zA-Z]+)\s*(?:\.\w|\[)/g)].map(x => x[1]))];
-    }
-    return out;
+    const lit = src.slice(i, end + 1);
+    const INK = new Proxy({}, { get: () => '#000' });
+    const rand = (a = 0, b = 1) => (a + b) / 2;
+    const FONT = 'f', SERIF = 's', MONO = 'm';
+    try {
+      return Function('INK', 'rand', 'FONT', 'SERIF', 'MONO', `return (${lit});`)(INK, rand, FONT, SERIF, MONO);
+    } catch (e) { return null; }
+  })();
+
+  const stubCtx = () => {
+    const grad = { addColorStop() {} };
+    const noop = () => {};
+    return new Proxy({}, {
+      get: (_, k) => k === 'createLinearGradient' || k === 'createRadialGradient' ? () => grad
+        : k === 'measureText' ? () => ({ width: 8 })
+        : k === 'canvas' ? { width: 512, height: 384 }
+        : noop,
+      set: () => true
+    });
   };
+
   return { face: keysOf('FACE'), holder: keysOf('HOLDER'), shell: keysOf('SHELL'),
            light: keysOf('LIGHTMOOD'), body: keysOf('PEOPLE'), dress: keysOf('DRESS'),
-           needs: needs() };
+           painters, stubCtx };
 })();
 
 const fails = [];
@@ -84,7 +99,13 @@ const warns = [];
 const fail = (q, m) => fails.push(`${q}: ${m}`);
 const warn = (q, m) => warns.push(`${q}: ${m}`);
 // CD19, IgG, r² and the like name a thing; they are not reported numbers
-const NAMEY = /\b(?:CD|GD|IL|TNF|IFN|PD|HLA|BCMA|MYCN|CAR|iC|EML|ALK|BRAF|KIT|VHL|HIF|PARP|BRCA|ABL|BCR)[-\s]?\d+[A-Za-z]*|Ig[A-Z]|r²|第[一二三四]/gi;
+const NAMEY = new RegExp([
+  'HLA-[A-Z]\\*?\\d+:?\\d*',                 // HLA-C*08:02
+  'TRB[VJ]\\d+-?\\d*',                        // TRBV10-02
+  '\\b[A-Z]\\d+[A-Z]\\b',                      // G12D, V600E
+  '\\b(?:CD|GD|IL|TNF|IFN|PD|HLA|BCMA|MYCN|CAR|iC|EML|ALK|BRAF|KIT|VHL|HIF|PARP|BRCA|ABL|BCR|KRAS|NRAS|TP|MSGV)[-\\s]?\\d+[A-Za-z]*',
+  'Ig[A-Z]', 'r²', '第[一二三四]'
+].join('|'), 'g');
 const hasDigit = s => /[0-9０-９]/.test(String(s || '').replace(NAMEY, ''));
 const key = r => `${r.sample}|${r.assay}|${r.arm}`;
 
@@ -291,9 +312,11 @@ for (const [id, Q] of Object.entries(QUESTS)) {
   for (const it of Q.items) {
     vocab(ENGINE.holder, it.is, `${it.id} 的家具`);
     vocab(ENGINE.face, it.art && it.art.kind, `${it.id} 的畫面`);
-    const need = ENGINE.needs && it.art && ENGINE.needs[it.art.kind];
-    for (const f of need || [])
-      if (it.art[f] === undefined) fail(id, `${it.id} 的 ${it.art.kind} 畫面少了 ${f}，畫的時候會讓整個房間掛掉`);
+    const paint = ENGINE.painters && it.art && ENGINE.painters[it.art.kind];
+    if (paint) {
+      try { paint(ENGINE.stubCtx(), 512, 384, it.art); }
+      catch (e) { fail(id, `${it.id} 的 ${it.art.kind} 畫面畫不出來：${e.message}`); }
+    }
   }
   for (const c of Q.cast) vocab(ENGINE.body, c.body, `${c.id} 的身形`);
 }
