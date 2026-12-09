@@ -29,7 +29,7 @@ export default {
   assays:  [ { id, name, needs, cost, note, blank } ],
   arms:    [ { id, name, note } ],          // what you compare against
 
-  runs: [ { sample, assay, arm, shows, rules, supports, why, quote } ],
+  runs: [ { sample, assay, arm, shows, rules, supports, why, where } ],
 
   items: [ { id, name, at, is, art, look, bench, opens } ],
   cast:  [ { id, name, role, at, body, says, asks } ],
@@ -106,11 +106,19 @@ Before a room is ever built, `node tools/gate.js` checks that
 - **every result carrying a number carries the sentence from the paper it came
   from**;
 - every method can actually be run on the material its written result uses;
-- the room has exactly one bench, and someone can top the budget up.
+- the room has exactly one bench, and someone can top the budget up;
+- every `shell`, `light`, `is` and `art.kind` the quest names is really implemented in
+  the engine, because each of those lookups falls back to a default instead of throwing;
+- the cheapest honest route leaves at least an eighth of the budget unspent, so one
+  wrong turn does not force a trip to the supervisor;
+- each family has two independent routes, unless it declares `sole` with the reason.
 
 ## Scientific accuracy
 
 Every number comes from the full text of the paper named in `paper`, read before
-the quest was written, and sits beside the sentence it came from in `quote`. The
+the quest was written, and names the section it came from in `where`, which the
+student sees under the result. The locator, not the sentence: the passages would
+be thousands of words of someone else's copyrighted text bundled into the build,
+and a section name sends a student who wants to check to the right place. The
 rival explanations are real misreadings of that paper, not invented errors. A
 quest whose paper has not been read in full does not get written.

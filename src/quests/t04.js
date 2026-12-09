@@ -22,7 +22,7 @@ export default {
   hypotheses: {
     s_itt:     { family: 'select',  text: '要從分配那一刻起算，因為走不到治療的人不是隨機掉的' },
     s_pp:      { family: 'select',  text: '只算真的接受到治療的人才公平' },
-    s_same:    { family: 'select',  text: '兩種算法答案一樣，選哪個都沒差' },
+    s_same:    { family: 'select',  text: '兩種算法算的是同一群人' },
     s_drop:    { family: 'select',  text: '掉的人太少，可以忽略不計' },
 
     c_pfs:     { family: 'compare', text: '腫瘤控制得比較久，反應率也高一倍以上' },
@@ -36,9 +36,11 @@ export default {
     t_death:   { family: 'cost',    text: '這個療法直接造成了死亡' }
   },
   families: {
-    select:  { truth: 's_itt',  ask: '一個治療的成功率，應該從哪一刻開始算人？' },
+    select:  { truth: 's_itt',  ask: '一個治療的成功率，應該從哪一刻開始算人？',
+               sole: '三種錯的講法各被一個結果擋掉：去向清單擋「掉的人太少」，試驗的分析計畫擋「只算接受到治療的人」，地標分析的組成擋「兩種算法算同一群人」。論文對這個問題就是各做一次。' },
     compare: { truth: 'c_pfs',  ask: '這個療法到底比對照好在哪裡？' },
-    cost:    { truth: 't_all',  ask: '代價是什麼？' }
+    cost:    { truth: 't_all',  ask: '代價是什麼？',
+               sole: '第三級以上那一欄擋「比對照輕」，嚴重事件那一欄擋「嚴重事件也更多」，死因歸因擋「療法直接造成死亡」。三個欄位，三個講法，沒有第二組數字。' }
   },
 
   samples: [
@@ -88,90 +90,92 @@ export default {
     { sample: 's_random', assay: 'a_count', arm: 'c_arm',
       shows: '168 人隨機分配，兩組各 84 人。細胞治療組 80 人真的接受了輸注，4 人沒有：1 人自己決定不打、1 人對先前治療出現延遲反應、1 人細胞沒有長出來、1 人病情急速惡化。對照組 82 人至少打了一劑。',
       rules: ['s_drop'], supports: ['s_itt'],
-      quote: 'A total of 80 patients had received TILs and 82 patients had received at least one infusion of ipilimumab. The reasons for nonreceipt of TILs were patient decision (in 1 patient), late response to previous therapy (in 1 patient), insufficient TIL outgrowth (in 1 patient), and rapid clinical progression (in 1 patient).' },
+      where: 'Results — Patients（治療的接受情形）' },
 
     { sample: 's_ipi', assay: 'a_count', arm: 'c_none',
       shows: '對照組提前停藥的 42 人裡，26 人（62%）是因為不良事件才停的。',
-      rules: ['s_drop'], supports: ['s_itt'],
-      quote: 'Patients who received ipilimumab received a median of 3 infusions (range, 1 to 4), and 26 of the 42 patients (62%) who discontinued treatment prematurely did so because of adverse events.' },
+      rules: [], supports: [],
+      why: '提前停藥的人並沒有離開分析；意向治療分析照樣算他們。這一張說的是另一件事。',
+      where: 'Results — Patients（對照組的給藥）' },
 
     { sample: 's_random', assay: 'a_count', arm: 'c_analysis',
       shows: '試驗事先就寫好：療效分析納入所有被隨機分配的人；安全性分析才只算真的接受到治療的人。兩種名單，各自回答不同的問題。',
       rules: ['s_pp'], supports: ['s_itt'],
-      quote: 'Efficacy analyses included all patients who underwent randomization (the intention-to-treat population), and safety analyses included all patients who had received chemotherapy and TIL or at least one dose of ipilimumab.' },
+      where: 'Methods — Statistical Analysis' },
 
     { sample: 's_follow', assay: 'a_pfs', arm: 'c_analysis',
-      shows: '另外有一個事先指定的符合計畫分析，用地標法：只納入真的接受到試驗治療、而且在隨機分配後五週內沒有急速惡化的人。換句話說，它是靠「排除掉某些人」才組成的那一群。',
+      shows: '另外有一個事先指定的符合計畫分析，用地標法：只納入真的接受到試驗治療、而且在隨機分配後五週內沒有急速惡化的人。它在這個試驗裡結論方向和意向治療分析一致，但它算的是被篩過的一群人。',
       rules: ['s_same'], supports: ['s_itt'],
-      quote: 'In addition, a prespecified per-protocol analysis of the primary end point with the use of a landmark approach was performed, including patients who received the trial treatment without rapid clinical progression within 5 weeks after randomization.' },
+      where: 'Methods — Statistical Analysis（符合計畫分析）' },
 
     /* ── 好在哪裡 ── */
     { sample: 's_follow', assay: 'a_pfs', arm: 'c_arm',
       shows: '意向治療分析：中位無惡化存活 7.2 個月對 3.1 個月，風險比 0.50（95% 信賴區間 0.35 到 0.72），P 小於 0.001。六個月時仍未惡化的比例是 52.7% 對 21.4%。',
       rules: ['c_nodiff', 'c_qol'], supports: ['c_pfs'],
-      quote: 'In the intention-to-treat population, TILs were associated with a significant benefit with respect to progression-free survival assessed according to RECIST, version 1.1, with a median progression-free survival of 7.2 months (95% confidence interval [CI], 4.2 to 13.1), as compared with 3.1 months (95% CI, 3.0 to 4.3) with ipilimumab (hazard ratio for progression or death, 0.50; 95% CI, 0.35 to 0.72; P<0.001 by an unweighted stratified log-rank test).' },
+      where: 'Results — Progression-free Survival' },
 
     { sample: 's_follow', assay: 'a_response', arm: 'c_arm',
       shows: '客觀反應率 49% 對 21%；完全反應 20% 對 7%。',
       rules: ['c_nodiff', 'c_qol'], supports: ['c_pfs'],
-      quote: 'The percentage of patients with an objective response according to RECIST, version 1.1, was 49% (95% CI, 38 to 60) in the TIL group and 21% (95% CI, 13 to 32) in the ipilimumab group. Complete responses were observed in 20% (95% CI, 12 to 30) of the patients in the TIL group and 7% (95% CI, 3 to 15) of those in the ipilimumab group.' },
+      where: 'Results — Response' },
 
     { sample: 's_follow', assay: 'a_os', arm: 'c_arm',
       shows: '中位總存活 25.8 個月對 18.9 個月，風險比 0.83，95% 信賴區間 0.54 到 1.27。兩年存活 54.3% 對 44.1%。',
       rules: ['c_os'], supports: [],
-      quote: 'Median overall survival among patients in the TIL group was 25.8 months (95% CI, 18.2 to not reached), as compared with 18.9 months (95% CI, 13.8 to 32.6) among those in the ipilimumab group (hazard ratio for death, 0.83; 95% CI, 0.54 to 1.27). The 2-year overall survival was 54.3% (95% CI, 43.9 to 67.2) in the TIL group and 44.1% (95% CI, 33.6 to 57.8) in the ipilimumab group.' },
+      where: 'Results — Overall Survival' },
 
     /* ── 代價 ── */
     { sample: 's_til', assay: 'a_ae', arm: 'c_arm',
       shows: '第三級以上、與治療相關的不良事件：細胞治療組全部的人都有，對照組 57%。細胞治療組這些事件主要來自前置的清除淋巴球化療。',
       rules: ['t_mild'], supports: ['t_all'],
-      quote: 'Treatment-related adverse events of grade 3 or higher occurred in all patients in the TIL group and in 57% of those in the ipilimumab group.' },
+      where: 'Results — Safety（第三級以上）' },
 
-    { sample: 's_til', assay: 'a_neutro', arm: 'c_arm',
+    { sample: 's_til', assay: 'a_neutro', arm: 'c_none',
       shows: '細胞治療組所有人都出現第三或第四級的嗜中性白血球低下，中位持續 7 天（2 到 58 天）。另外 30% 出現與介白素-2 相關的血管滲漏症候群。',
-      rules: ['t_mild'], supports: ['t_all'],
-      quote: 'All patients in the TIL group had grade 3 or 4 neutropenia owing to preparative lymphodepleting chemotherapy, with a median duration of neutropenia of 7 days (range, 2 to 58 days). Capillary leak syndrome (of any grade) associated with interleukin-2 occurred in 30% of the patients who received TILs and interleukin-2.' },
+      rules: [], supports: ['t_all'],
+      why: '這一欄只有細胞治療組。要說「比對照輕」或「比對照重」，第三欄就不能空著。',
+      where: 'Results — Safety（骨髓抑制）' },
 
     { sample: 's_til', assay: 'a_ae', arm: 'c_serious',
       shows: '換一個定義看：被判定為「嚴重」的治療相關事件，細胞治療組 15%，對照組 27%。方向和第三級以上那一欄相反。',
       rules: ['t_serious'], supports: [],
-      quote: 'Treatment-related serious adverse events occurred in 15% of the patients in the TIL group and 27% of those in the ipilimumab group.' },
+      where: 'Results — Safety（嚴重不良事件）' },
 
     { sample: 's_til', assay: 'a_ae', arm: 'c_cause',
       shows: '細胞治療組有 1 人在治療後第 22 天因動脈血栓栓塞死亡；研究者判定與治療無關。第三級以上的新事件 99% 發生在住院期間，8 人（10%）需要短期進加護病房穩定。',
       rules: ['t_death'], supports: [],
-      quote: 'New TIL-related adverse events of grade 3 or higher occurred typically during hospital admission (in 99% of cases) and were handled according to protocol on the oncology ward; short-term stabilization in an intensive care unit was warranted in eight patients (10%). One patient in the TIL group died from an arterial thromboembolism on day 22 after treatment; this death was not considered by the investigators to be related to treatment.' },
+      where: 'Results — Safety（處置與死亡）' },
 
     /* ── 做得出來，可是分不開任何東西 ── */
     { sample: 's_random', assay: 'a_count', arm: 'c_none',
       shows: '一共 168 人被隨機分配。',
       rules: [], supports: [],
       why: '一個總人數不說掉了誰、為什麼掉，也不說兩組差在哪。',
-      quote: 'Between September 2014 and March 2022, a total of 168 patients were randomly assigned to receive either TILs (84 patients) or ipilimumab (84 patients) (the intention-to-treat population).' },
+      where: 'Results — Patients（隨機分配）' },
 
     { sample: 's_follow', assay: 'a_pfs', arm: 'c_none',
       shows: '細胞治療組的中位無惡化存活是 7.2 個月。',
       rules: [], supports: [],
       why: '只有一組的數字，旁邊沒有另一組，這個數字自己站著什麼都不能證明。',
-      quote: 'a median progression-free survival of 7.2 months (95% confidence interval [CI], 4.2 to 13.1)' },
+      where: 'Results — Progression-free Survival' },
 
     { sample: 's_follow', assay: 'a_os', arm: 'c_none',
       shows: '細胞治療組的中位總存活是 25.8 個月。',
       rules: [], supports: [],
       why: '同樣是一組的數字。要比較，第三欄就不能空著。',
-      quote: 'Median overall survival among patients in the TIL group was 25.8 months (95% CI, 18.2 to not reached)' },
+      where: 'Results — Overall Survival' },
 
     { sample: 's_til', assay: 'a_logistics', arm: 'c_none',
       shows: '接受輸注的人中位打進 40.9×10⁹ 個細胞（4.9 到 110.4），高劑量介白素-2 中位 4 劑（0 到 10），住院中位 17 天（12 到 38）。',
       rules: [], supports: [],
       why: '這說的是「怎麼給」，不是「給了有沒有用」，也不是「代價是什麼」。',
-      quote: 'Patients who received TILs received a median of 40.9×109 cells (range, 4.9 to 110.4) and a median of 4 doses of high-dose interleukin-2 (range, 0 to 10). The median duration of hospital admission was 17 days (range, 12 to 38).' },
+      where: 'Results — Patients（細胞劑量與住院）' },
 
     { sample: 's_random', assay: 'a_logistics', arm: 'c_none',
       shows: '168 人裡有 149 人（89%）是先前全身治療後惡化才進來的，其中 105 人（62%）用過第一線抗 PD-1。',
       rules: [], supports: [],
       why: '這描述的是收了什麼樣的人，不回答你要答的三件事。',
-      quote: 'A total of 149 of 168 patients (89%) had disease progression after receiving previous systemic therapy — mostly adjuvant anti–PD-1 therapy (40 patients [24%]) or first-line anti–PD-1 therapy (105 patients [62%]).' },
+      where: 'Results — Patients（先前治療）' },
 
     { sample: 's_qol', assay: 'a_qol', arm: 'c_arm',
       shows: '細胞治療組在整體生活品質、身體功能和情緒功能的平均分數高於對照組，疲倦、疼痛和失眠的症狀負擔較低；不過噁心嘔吐的負擔比對照組高。',
@@ -187,7 +191,7 @@ export default {
       shows: '對照組中位打了 3 劑（1 到 4 劑）。',
       rules: [], supports: [],
       why: '一組的給藥次數，分不開任何一種講法。',
-      quote: 'Patients who received ipilimumab received a median of 3 infusions (range, 1 to 4)' }
+      where: 'Results — Patients（對照組的給藥）' }
   ],
 
   items: [
@@ -281,7 +285,7 @@ export default {
         options: [
           { id: 'A', text: '從抽籤那一刻算，因為走不到治療的人不是隨機掉的' },
           { id: 'B', text: '只算真的接受到治療的人才公平' },
-          { id: 'C', text: '兩種算法一樣，選哪個都行' },
+          { id: 'C', text: '兩種算法算的是同一群人' },
           { id: 'D', text: '掉的人太少，忽略就好' }
         ] },
       { id: 'compare', family: 'compare', label: '好在哪裡',

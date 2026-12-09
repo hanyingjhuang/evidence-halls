@@ -3,7 +3,7 @@
 
    科學依據：Maude SL 等人，tisagenlecleucel 兒童與青年 B 細胞急性淋巴性白血病第二期
    全球試驗（N Engl J Med 2018;378:439-448，PMID 29385370）。全文已讀。每一個帶數字的
-   結果都附上原文句子（`quote`）。宇翔、鄭先生、佩珊、育豪與那枚隊徽是為教學而寫。
+   結果都註明論文的哪一段（`where`）。宇翔、鄭先生、佩珊、育豪與那枚隊徽是為教學而寫。
 
    這一關不是找東西。學生要自己決定調閱什麼、檢驗什麼、跟什麼比，大多數組合做出來是
    真的、卻分不開任何一種可能；能把對手排除掉的設計只有幾個。 */
@@ -95,34 +95,34 @@ export default {
 
   /* ── 做得出來的結果。沒有列在這裡的組合，引擎會回一個誠實的非結果。
         `rules` 是這個結果排除掉的可能；空的就是做了也分不開任何東西。
-        `quote` 是支持那些數字的原文句子。 ── */
+        `where` 指出那些數字在論文的哪一段，學生看得到。 ── */
   runs: [
     { sample: 's_infused', assay: 'a_rate', arm: 'c_none',
       shows: '75 位接受輸注的病人裡，三個月內有 61 位達到緩解，也就是 81%。',
       rules: ['a_enrolled'], supports: ['a_infused'],
-      quote: 'For this planned analysis, 75 patients received an infusion of tisagenlecleucel and could be evaluated for efficacy. The overall remission rate within 3 months was 81%.' },
+      where: 'Results — Efficacy' },
 
     { sample: 's_enrolled', assay: 'a_rate', arm: 'c_denom',
       shows: '同一批人，分母換成全部 92 位報名者：緩解率 66%。',
       rules: ['a_enrolled'], supports: ['a_infused'],
-      quote: 'In an intention-to-treat analysis of the full enrolled population (92 patients), which included patients who discontinued participation in the study before tisagenlecleucel infusion, the overall remission rate was 66% (95% CI, 56 to 76).' },
+      where: 'Results — Efficacy（意向治療分析）' },
 
     { sample: 's_infused', assay: 'a_rate', arm: 'c_sub',
       shows: '依有無做過移植、有無高風險基因、有無唐氏症分組，緩解率落在 79% 到 83% 之間。',
       rules: ['a_sub'], supports: ['a_infused'],
-      quote: 'In subgroup analyses that included patients with or without previous transplantation, with high-risk genomic lesions, or with Down’s syndrome, the overall remission rate ranged from 79% to 83%.' },
+      where: 'Results — Efficacy（次群分析）' },
 
     { sample: 's_enrolled', assay: 'a_rate', arm: 'c_none',
       shows: '92 個人報名。沒有別的欄位。',
       rules: [], supports: [],
       why: '人數本身沒有說那個八成是用誰當分母算的。',
-      quote: 'In an intention-to-treat analysis of the full enrolled population (92 patients)' },
+      where: 'Results — Efficacy（意向治療分析）' },
 
     { sample: 's_enrolled', assay: 'a_ci', arm: 'c_denom',
       shows: '以全部報名者為分母的那個比例，95% 信賴區間是 56% 到 76%。',
       rules: [], supports: [],
       why: '區間說的是這個數字有多穩，不是它在回答誰。',
-      quote: 'the overall remission rate was 66% (95% CI, 56 to 76)' },
+      where: 'Results — Efficacy（意向治療分析）' },
 
     { sample: 's_relapse', assay: 'a_flow', arm: 'c_none',
       shows: '復發當時的檢體上，CD19 是陰性的。',
@@ -132,59 +132,59 @@ export default {
     { sample: 's_relapse', assay: 'a_flow', arm: 'c_timepoint',
       shows: '同一批病人，初診時 CD19 是陽性的；復發時驗過 CD19 的 16 位裡，15 位已經是陰性（其中 3 位還混著帶 CD19 的細胞），只有 1 位仍然是陽性。',
       rules: ['b_quality'], supports: ['b_antigen'],
-      quote: 'Characterization of CD19 status at the time of relapse showed that 1 patient had a CD19+ recurrence and 15 patients had CD19− (3 with concomitant CD19+ blasts); 6 patients had unknown CD19 status.' },
+      where: 'Results — Relapse（復發時的 CD19 狀態）' },
 
     { sample: 's_kinetics', assay: 'a_kinetics', arm: 'c_response',
       shows: '有反應的人血中擴增量（AUC0–28d）315,000，沒有反應的 301,000。達到最高點的中位時間 10 天對 20 天，不過無反應那一組只有 6 個人，有反應的有 60 個。',
       rules: ['b_expand'], supports: [],
-      quote: 'Among the 60 patients with a response at day 28 who could be evaluated for cellular kinetics, the median time to maximum expansion (Tmax) was 10 days (range, 5.7 to 28), whereas 6 patients with no response had a Tmax of 20 days (range, 13 to 63)… Expansion, measured as the geometric mean of the area under the concentration–time curve in peripheral blood from time 0 to day 28… was 315,000 in patients with a response and 301,000 in those without a response.' },
+      where: 'Results — Cellular Kinetics' },
 
     { sample: 's_infused', assay: 'a_dose', arm: 'c_response',
       shows: '輸進去的劑量在不同病人之間差到 27 倍，可是劑量和細胞在體內擴增的程度之間看不出關係（r² < 0.001）。',
       rules: ['b_expand'], supports: [],
-      quote: 'Despite a 27-fold range in the dose of tisagenlecleucel administered, no relationship between dose and expansion was observed (r2<0.001).' },
+      where: 'Results — Cellular Kinetics（劑量與擴增）' },
 
     { sample: 's_infused', assay: 'a_persist', arm: 'c_none',
       shows: '同一份追蹤紀錄裡也查得到：細胞留在血裡的中位時間 168 天，最短 20 天，最長 617 天。',
       rules: ['b_persist'], supports: [],
-      quote: 'The median duration of persistence of tisagenlecleucel in blood was 168 days (range, 20 to 617 days; 60 patients) at data cutoff.' },
+      where: 'Results — Cellular Kinetics（持續時間）' },
 
     { sample: 's_kinetics', assay: 'a_persist', arm: 'c_none',
       shows: '細胞留在血裡的中位時間是 168 天，最短 20 天，最長 617 天，算了 60 個人。',
       rules: ['b_persist'], supports: [],
-      quote: 'The median duration of persistence of tisagenlecleucel in blood was 168 days (range, 20 to 617 days; 60 patients) at data cutoff.' },
+      where: 'Results — Cellular Kinetics（持續時間）' },
 
     { sample: 's_kinetics', assay: 'a_kinetics', arm: 'c_none',
       shows: '可評估的病人裡，細胞達到最高擴增的中位時間是 10 天。',
       rules: [], supports: [],
       why: '只有一組的中位數，沒有可以對照的另一組，分不開任何一種解釋。',
-      quote: 'the median time to maximum expansion (Tmax) was 10 days (range, 5.7 to 28)' },
+      where: 'Results — Cellular Kinetics（Tmax）' },
 
     { sample: 's_infused', assay: 'a_ae', arm: 'c_none',
       shows: '77% 出現細胞激素釋放症候群，第三級 21%、第四級 25%。75 人裡有 35 人因此轉進加護病房，中位住 7 天；最早的一位在輸注後第 3 天。',
       rules: ['c_mild'], supports: ['c_crs'],
-      quote: 'The cytokine release syndrome occurred in 58 of 75 patients (77%); the median time to onset was 3 days (range, 1 to 22), and the median duration was 8 days (range, 1 to 36). A total of 35 of 75 patients (47%) were admitted to the intensive care unit (ICU) for management of the cytokine release syndrome, with a median stay of 7 days.' },
+      where: 'Results — Safety（細胞激素釋放症候群）' },
 
     { sample: 's_infused', assay: 'a_ae', arm: 'c_window',
       shows: '輸注後八週內，75 人裡有 52 人（69%）出現第三或第四級與治療相關的不良事件；八週到一年之間，在還追蹤得到的 70 人裡降到 17%。重的事情集中在前面那一段。',
       rules: ['c_mild'], supports: ['c_crs'],
-      quote: 'Within 8 weeks after infusion, 52 of 75 patients (69%) had a grade 3 or 4 tisagenlecleucel-related adverse event; during the period from 8 weeks to 1 year after infusion, the incidence decreased to 12 of the 70 patients for whom follow-up data were available (17%).' },
+      where: 'Results — Safety（輸注後八週內）' },
 
     { sample: 's_infused', assay: 'a_ae', arm: 'c_grade',
       shows: '神經方面的事件有 40% 的病人出現過；第三級 10 位（13%），沒有第四級，也沒有腦水腫。有緩解的第三級神經事件，一半在 10 天內收掉。',
       rules: ['c_neuro'], supports: [],
-      quote: 'Neurologic events occurred in 40% of patients and were managed with supportive care. Ten patients (13%) had grade 3 neurologic events; no grade 4 events or cerebral edema were reported. Among grade 3 neurologic episodes that resolved, 50% resolved within 10 days.' },
+      where: 'Results — Safety（神經學事件）' },
 
     { sample: 's_infused', assay: 'a_bcell', arm: 'c_none',
       shows: '有反應的病人全部出現 B 細胞缺乏，六個月時仍然缺乏的機率是 83%；多數人照各地做法每個月補充免疫球蛋白。',
       rules: ['c_infect'], supports: [],
-      quote: 'All patients with a response to treatment had B-cell aplasia, and most patients in the study received immunoglobulin replacement in accordance with local practice… The probability of maintenance of B-cell aplasia at 6 months after infusion was 83%.' },
+      where: 'Results — Efficacy（B 細胞再生不良）' },
 
     { sample: 's_infused', assay: 'a_ci', arm: 'c_none',
       shows: '已輸注者那個比例的 95% 信賴區間是 71% 到 89%。',
       rules: [], supports: [],
       why: '這同樣只說那個數字有多穩，不說它在回答誰。',
-      quote: 'The overall remission rate within 3 months was 81% (95% CI, 71 to 89)' },
+      where: 'Results — Efficacy（三個月內緩解率）' },
 
     { sample: 's_yu_marrow', assay: 'a_flow', arm: 'c_none',
       shows: '宇翔初診的骨髓：白血病細胞帶著 CD19。',

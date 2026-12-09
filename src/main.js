@@ -1089,6 +1089,18 @@ function skyDay(g, w, h) {
   skyline(g, w, h, '#8fb1aa', '#f4fbf8', false);
 }
 
+function skyMorning(g, w, h) {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#cfe0ec'); gr.addColorStop(0.6, '#ecebe0'); gr.addColorStop(1, '#f6eedc'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  const sg = g.createRadialGradient(w * 0.7, h * 0.3, 3, w * 0.7, h * 0.3, h * 0.55); sg.addColorStop(0, 'rgba(255,252,236,1)'); sg.addColorStop(0.2, 'rgba(255,246,214,.55)'); sg.addColorStop(1, 'rgba(255,240,205,0)'); g.fillStyle = sg; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(rand(0, w), rand(h * 0.12, h * 0.42), rand(34, 76), rand(7, 13), 0, 0, 7); g.fill(); }
+  skyline(g, w, h, '#9db3b8', '#fdf6e4', false);
+}
+function skyDusk(g, w, h) {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5f6d8c'); gr.addColorStop(0.5, '#93829a'); gr.addColorStop(1, '#d09b86'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(255,255,255,.14)'; for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(rand(0, w), rand(h * 0.1, h * 0.38), rand(40, 90), rand(6, 11), 0, 0, 7); g.fill(); }
+  skyline(g, w, h, '#4a4154', '#ffd79a', true);
+}
+
 function holoMat(color, opacity = 0.9) { return own(new THREE.MeshStandardMaterial({ color: 0x0a1a1a, emissive: color, emissiveIntensity: 1.25, transparent: true, opacity, roughness: 0.3 })); }
 function beamMat(color, opacity = 0.45) { return own(new THREE.MeshBasicMaterial({ color, map: BEAM_TEX, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); }
 function pedestal(L, x, z, accent, r = 0.9) {
@@ -1882,7 +1894,7 @@ const SHELL = {
   clinic: { floor: 'clinic', wall: 'rose', bg: 0x101c1e, hemi: [0xc0d6d4, 0x201a14, 1.08], sun: [0xffe8c4, 1.2, [8, 15, 7]], exposure: 1.06 },
   study: { floor: 'parquet', wall: 'teal', bg: 0x14100c, hemi: [0xcbb595, 0x1a120a, 1.0], sun: [0xffd9a0, 1.3, [6, 15, 10]], exposure: 1.1 }
 };
-const LIGHTMOOD = { afternoon: skyDay, evening: skySunset, night: skyNight };
+const LIGHTMOOD = { morning: skyMorning, afternoon: skyDay, dusk: skyDusk, evening: skySunset, night: skyNight };
 
 /* ── What a quest's things look like ─────────────────────────────────────── */
 /* Two data-driven halves. `is` picks the furniture that holds the thing and the
@@ -2564,7 +2576,7 @@ function openBench() {
           if (!p.have.includes(s.id)) p.have.push(s.id);
           const rec = { sample: s.id, assay: a.id, arm: c.id, shows: res.shows,
             rules: res.rules || [], supports: res.supports || [], why: res.why || '',
-            quote: res.quote || '', at: p.runs.length + 1 };
+            where: res.where || '', at: p.runs.length + 1 };
           if (!p.runs.some(r => runKey(r) === runKey(rec))) p.runs.push(rec);
           persist(); updateHUD();
           showResult(Q, rec, () => { sel = { sample: null, assay: null, arm: null }; note = ''; draw(); });
@@ -2581,6 +2593,7 @@ function showResult(Q, rec, back) {
     `<div class="result"><div class="panel-head"><span class="label">第 ${rec.at} 張單子</span></div>` +
     `<p class="design">${esc(s.name)} ／ ${esc(a.name)} ／ ${esc(c.name)}</p>` +
     `<p class="shows">${esc(rec.shows)}</p>` +
+    (rec.where ? `<p class="where">出處　${esc(rec.where)}</p>` : '') +
     (idle ? `<p class="idle">這一張分不開任何一種可能。</p>` : '') +
     `<div class="run-bar"><p class="note"></p><button class="go" data-act="back">再填一張</button></div></div>`,
     { kind: 'result', on: { back: () => back() } });

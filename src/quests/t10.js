@@ -7,7 +7,11 @@
 
    這一關的紅鈕就是自殺基因。學生要弄清楚三件事：按下去會發生什麼（清得掉，而且
    清掉之後長回來的細胞仍然聽話）、誰最可能得到好處（疾病負擔低的人，不是劑量最高
-   的人）、以及失敗時發生了什麼（抗原還在，所以不是標靶掉了）。 */
+   的人）、以及失敗時發生了什麼（抗原還在，所以不是標靶掉了）。
+
+   作者自己把最後一點拿來和 CD19 對照：在 CD19、CD22、GPC2 身上會看到抗原流失，在
+   這裡沒有，加上復發時細胞也沒有重新擴增，所以他們認為抗藥性來自別的機制。T01 的
+   答案正好是另一邊，兩關放在一起才是完整的一課。 */
 
 export default {
   id: 't10', hall: 4, door: 4,
@@ -31,15 +35,17 @@ export default {
     w_prior:   { family: 'who',    text: '沒用過抗 GD2 抗體的人才有機會' },
     w_anyone:  { family: 'who',    text: '每個人的機會都差不多' },
 
-    e_keeps:   { family: 'escape', text: '標靶還在，失敗的原因在細胞這一邊' },
+    e_keeps:   { family: 'escape', text: '標靶還在，所以失敗不是因為癌細胞把它丟掉' },
     e_loss:    { family: 'escape', text: '癌細胞把 GD2 這個標靶丟掉了' },
     e_noexp:   { family: 'escape', text: '細胞根本沒有在體內擴增起來' },
     e_nosite:  { family: 'escape', text: '細胞到不了腫瘤所在的地方' }
   },
   families: {
-    button: { truth: 'b_partial', ask: '那顆「開關」按下去，到底會發生什麼？' },
+    button: { truth: 'b_partial', ask: '那顆「開關」按下去，到底會發生什麼？',
+              sole: '整個試驗裡只有一位病人按過那顆鈕，所以這一條本來就是單一個案的證據鏈：按鈕前後的血、六週後的重新擴增、第八週細胞的體外加藥，各擋一種講法。多出來的路會是硬湊的。' },
     who:    { truth: 'w_low',     ask: '什麼樣的孩子最可能從這個療法得到好處？' },
-    escape: { truth: 'e_keeps',   ask: '治療失敗的時候，是哪一邊出了問題？' }
+    escape: { truth: 'e_keeps',   ask: '治療失敗的時候，是哪一邊出了問題？',
+              sole: '復發時的標靶染色擋「標靶掉了」，體內擴增比例擋「細胞沒長起來」，骨髓與腦脊髓液擋「細胞到不了」。論文每一個講法只做了一次量測。' }
   },
 
   samples: [
@@ -95,95 +101,97 @@ export default {
     { sample: 's_switch', assay: 'a_ddpcr', arm: 'c_switch',
       shows: '給了二聚化藥物之後 4 小時，血中的 GD2-CART01 急速下降；第二次給藥後持續被壓著。',
       rules: ['b_none'], supports: ['b_partial'],
-      quote: 'we evaluated the kinetics of GD2-CART01 over time in the patient who received rimiducid, and we observed a sharp decrease in the level of circulating GD2-CART01 4 hours after infusion of the dimerizing agent. This decrease was sustained after the second infusion.' },
+      where: 'Results — Expansion and Persistence（自殺基因啟動）' },
 
     { sample: 's_switch', assay: 'a_ddpcr', arm: 'c_none',
       shows: '六週之後細胞又長回來，之後一直維持著，輸注後 30 個月仍然驗得到。那位病人持續維持完全緩解。',
       rules: ['b_all'], supports: ['b_partial'],
-      quote: 'After 6 weeks, we detected a new expansion of GD2-CART01, with levels that remained elevated at subsequent follow-up and were still detectable 30 months after infusion. The patient continued to have a complete response.' },
+      where: 'Results — Expansion and Persistence（重新擴增）' },
 
     { sample: 's_switch', assay: 'a_invitro', arm: 'c_drug',
       shows: '把第八週長回來的細胞拿到體外，加藥 96 小時後 CAR 陽性細胞掉到 0.5%；同時間不加藥的那一管留在 9.2%。',
       rules: ['b_resist'], supports: ['b_partial'],
-      quote: 'we observed that the percentage of CAR-positive T cells decreased to 0.5%, whereas in the absence of rimiducid the percentage remained at 9.2%. These findings indicate that GD2-CART01 cells persisting in vivo long term after rimiducid infusion were still responding to the dimerizing agent.' },
+      where: 'Results — Expansion and Persistence（體外加藥）' },
 
     { sample: 's_outcome', assay: 'a_ae', arm: 'c_switch',
       shows: '那位病人是因為出現意識改變才給藥的；後來查出原因是腦出血，與細胞無關。整個試驗裡沒有任何病人發生中樞神經毒性。',
-      rules: ['b_none'], supports: [],
-      quote: 'One patient received two infusions of rimiducid (a dimerizing agent intended to induce caspase 9 and destroy the adoptively transferred GD2-CART01) after an altered state of consciousness developed; however, the diagnostic workup revealed a brain hemorrhage as the causative event. Central neurotoxic effects did not develop in any of the patients.' },
+      rules: [], supports: [],
+      why: '這說明那顆鈕被按過，不說它有沒有把細胞清掉。要回答那件事，得看按鈕前後血裡的量。',
+      where: 'Results — Safety of Infusion' },
 
     /* ── 誰得到好處 ── */
     { sample: 's_outcome', assay: 'a_survival', arm: 'c_burden',
-      shows: '三年總存活：疾病負擔低的 67%，負擔高的 0%（P 小於 0.001）；無事件存活是 58% 對 0%。',
+      shows: '三年總存活：疾病負擔低的 67%，負擔高的 0%（P 小於 0.001）；無事件存活是 58% 對 0%。論文自己註明，這個試驗的規模本來就不是為了比較次群而設計的。',
       rules: ['w_anyone'], supports: ['w_low'],
-      quote: 'At 3 years, overall survival was 67% among the patients with low disease burden, as compared with 0% among those with high disease burden (P<0.001); event-free survival was 58% and 0%, respectively (P<0.001).' },
+      where: 'Results — Clinical Responses and Outcomes（疾病負擔）' },
 
     { sample: 's_outcome', assay: 'a_cox', arm: 'c_burden',
       shows: '單變數分析裡，高疾病負擔是唯一與較差無事件存活相關的變項，風險比 5.7（95% 信賴區間 2.0 到 16.6，P 等於 0.001）。',
       rules: ['w_dose'], supports: ['w_low'],
-      quote: 'Similarly, in the univariate analysis, high disease burden was the only variable associated with lower event-free survival (hazard ratio for the earliest of no response, disease relapse or progression, last contact, or death from any cause, 5.7; 95% confidence interval, 2.0 to 16.6; P=0.001).' },
+      where: 'Results — Clinical Responses and Outcomes（單變數分析）' },
 
     { sample: 's_outcome', assay: 'a_survival', arm: 'c_dose',
       shows: '全體三年總存活 40%、無事件存活 27%；在接受建議劑量那一組是 60% 和 36%。',
       rules: ['w_anyone'], supports: [],
-      quote: 'In the whole cohort, 3-year overall survival was 40% (Figure 2B) and event-free survival was 27%; these percentages were 60% and 36%, respectively, among patients who received GD2-CART01 at the recommended dose (10×106 CAR-positive T cells per kilogram).' },
+      where: 'Results — Clinical Responses and Outcomes（依劑量）' },
 
     { sample: 's_outcome', assay: 'a_survival', arm: 'c_prior',
       shows: '先前有沒有用過抗 GD2 單株抗體，不影響結果。27 人裡有 13 人從來沒用過，因為當時沒有核准的適應症。',
       rules: ['w_prior'], supports: [],
-      quote: 'Previous treatment with the anti-GD2 monoclonal antibody did not affect the outcome (Fig. S9).' },
+      where: 'Results — Clinical Responses and Outcomes（先前抗體治療）' },
 
     /* ── 失敗的時候 ── */
     { sample: 's_relapse', assay: 'a_flow', arm: 'c_relapse',
       shows: '比較治療前的骨髓和失敗後、復發時的切片：復發的病人沒有一位失去 GD2，表現量也沒有下降。',
       rules: ['e_loss'], supports: ['e_keeps'],
-      quote: 'We evaluated the possible treatment-induced alteration of GD2 antigen expression by means of flow cytometric analysis of bone marrow samples obtained before infusion and after treatment failure and of tumor-biopsy specimens obtained at relapse. None of the patients with disease that relapsed had an absence of GD2 expression, and we did not observe a decrease in its expression level.' },
+      where: 'Results — GD2 Expression' },
 
     { sample: 's_blood', assay: 'a_ddpcr', arm: 'c_relapse',
-      shows: '復發或惡化的病人，儘管抗原刺激應該更強了，體內的 CAR-T 並沒有跟著重新擴增。',
-      rules: ['e_loss'], supports: ['e_keeps'],
-      quote: 'None of the patients with disease that relapsed or progressed after treatment had a concomitant re-expansion of GD2-CART01 despite the increased antigen stimulation.' },
+      shows: '復發或惡化的病人，體內的 CAR-T 並沒有跟著重新擴增。',
+      rules: [], supports: [],
+      why: '細胞沒有重新擴增，標靶不見了會這樣，細胞自己失能也會這樣。這一張分不開這兩種。要分開，得直接去看復發時標靶還在不在。',
+      where: 'Results — Clinical Responses（復發時無重新擴增）' },
 
     { sample: 's_blood', assay: 'a_flow', arm: 'c_none',
       shows: '27 位病人裡有 26 位（96%）體內驗得到細胞擴增。擴增的高峰出現在輸注後第二週。',
       rules: ['e_noexp'], supports: [],
-      quote: 'GD2-CART01 cells were detected in vivo by means of flow cytometry in 26 of 27 patients (96%). ... Overall, peak expansion was observed in the second week after infusion on flow cytometry and was anticipated by almost 1 week with a droplet digital PCR signal.' },
+      where: 'Results — Expansion and Persistence' },
 
     { sample: 's_site', assay: 'a_flow', arm: 'c_site',
       shows: '細胞在骨髓裡最長到輸注後 2 年仍驗得到；5 位病人的腦脊髓液裡在 12 週內也驗得到，而這些人都沒有中樞神經侵犯病史。',
       rules: ['e_nosite'], supports: [],
-      quote: 'GD2-CART01 cells were detected in bone marrow up to 2 years after infusion (Figure 1H), and they were detected in the cerebrospinal fluid in five patients up to 12 weeks after infusion.' },
+      where: 'Results — Expansion and Persistence（生物分布）' },
 
     /* ── 做得出來，可是分不開任何東西 ── */
     { sample: 's_outcome', assay: 'a_response', arm: 'c_none',
       shows: '27 位裡 17 位（63%）有客觀反應：9 位完全反應，8 位部分反應。',
       rules: [], supports: [],
       why: '一個總反應率不說誰會得到好處，也不說失敗的時候哪一邊出了問題。',
-      quote: 'Seventeen children had a response to the treatment (overall response, 63%); 9 patients had a complete response, and 8 had a partial response.' },
+      where: 'Results — Clinical Responses and Outcomes' },
 
     { sample: 's_product', assay: 'a_qc', arm: 'c_none',
       shows: '每一位病人的細胞都做得出來。產出的 CAR 陽性細胞中位數是每公斤 2×10⁹，存活率中位 90.5%，轉導效率中位 72.4%。',
       rules: [], supports: [],
       why: '製程做得好，和打進去有沒有用、對誰有用，是分開的三件事。',
-      quote: 'GD2-CART01 was manufactured successfully in all the patients. The median (±SD) total number of CAR-positive T cells at the end of production was 2×109±1.4×109 cells per kilogram (range, 0.7 to 6.9×109), with a median viability of 90.5±3.7% (range, 82.2 to 96.1) and a median transduction efficiency of 72.4±9.9% (range, 50.8 to 87.3).' },
+      where: 'Results — Manufacturing' },
 
     { sample: 's_blood', assay: 'a_ddpcr', arm: 'c_none',
       shows: '可評估的病人裡，75% 的細胞至少存留 3 個月，2 位孩子超過 2 年（中位 3 個月，範圍 1 到 30 個月）。',
       rules: [], supports: [],
       why: '細胞留得久，不等於它還在工作，也不說它對誰有效。這一張分不開任何一種講法。',
-      quote: 'GD2-CART01 persisted for at least 3 months in 75% of the evaluable patients and for more than 2 years in 2 children (median persistence, 3 months; range, 1 to 30).' },
+      where: 'Results — Expansion and Persistence（持續時間）' },
 
     { sample: 's_screen', assay: 'a_qc', arm: 'c_none',
       shows: '30 人接受篩選，27 人收案並接受治療；3 人被排除，2 人因為疾病急速惡化、1 人因為精神科疾患。',
       rules: [], supports: [],
       why: '收案流程說明這群人是怎麼來的，不回答你要答的三件事。',
-      quote: 'A total of 30 patients underwent screening and 27 were enrolled and received treatment between January 2018 and October 2021; 3 patients were excluded (2 because of rapidly progressing disease and 1 because of a psychiatric disorder).' },
+      where: 'Results — Patient Characteristics' },
 
     { sample: 's_outcome', assay: 'a_ae', arm: 'c_none',
       shows: '27 位裡 20 位（74%）在第一次輸注後出現細胞激素釋放症候群，其中 19 位（95%）是第一或第二級。只有 1 位是第三級，給了 tocilizumab 後很快緩解。',
       rules: [], supports: [],
       why: '這是安全性，不是你問的那三件事。要回答那顆鈕，得去看按過的那一位。',
-      quote: 'Cytokine release syndrome was one of the most common drug-related adverse events, observed in 20 of 27 patients (74%) after the first infusion; these events were grade 1 or 2 (as defined by Lee et al.) in 19 of 20 patients (95%).' },
+      where: 'Results — Safety of Infusion（細胞激素釋放症候群）' },
 
     { sample: 's_relapse', assay: 'a_flow', arm: 'c_none',
       shows: '復發時的切片上驗得到 GD2。',
@@ -199,7 +207,7 @@ export default {
       shows: '因為每位病人都做出了多個劑量份，11 位病人接受了不只一次輸注，最多四次。',
       rules: [], supports: [],
       why: '這說的是能給幾次，不是給了有沒有用。',
-      quote: 'Thus, multiple doses of cells were generated for each patient. Eleven patients received multiple infusions, and each patient could receive up to four infusions.' }
+      where: 'Results — Manufacturing（多次輸注）' }
   ],
 
   items: [
@@ -256,7 +264,7 @@ export default {
           a: '兩件事要分開：按下去有沒有效，以及後來長回來的細胞還聽不聽話。第二件只有把細胞拿出來自己加一次藥才知道。',
           opens: { samples: ['s_switch'], assays: ['a_invitro'] } },
         { id: 'q_who', cost: 1, q: '怎麼知道誰會得到好處？',
-          a: '不要只看哪一組數字漂亮。把每個變項都放進去算一次，看哪一個真的站得住。',
+          a: '不要只看哪一組數字漂亮。把每個變項都放進去算一次，看哪一個真的站得住。這個試驗只有二十七個人，次群的差別要照這個規模去讀。',
           opens: { assays: ['a_cox'], samples: ['s_outcome'] } },
         { id: 'q_fail', cost: 1, q: '失敗的時候要先查什麼？',
           a: '先分兩邊：標靶還在不在，細胞還在不在。兩邊都在，問題就在功能——那是第三種答案。',
@@ -305,7 +313,7 @@ export default {
         ] },
       { id: 'escape', family: 'escape', label: '失敗的時候',
         options: [
-          { id: 'A', text: '標靶還在，問題出在細胞這一邊' },
+          { id: 'A', text: '標靶還在，所以失敗不是癌細胞把它丟掉' },
           { id: 'B', text: '癌細胞把標靶丟掉了' },
           { id: 'C', text: '細胞根本沒長起來' },
           { id: 'D', text: '細胞到不了腫瘤那裡' }
@@ -314,7 +322,7 @@ export default {
     reply: {
       button: '按得下去，放開還能回來。那才叫急停鈕——跟我的機器一樣。',
       who: '所以要早。腫瘤少的時候那條線在上面，多了就下來了。我明天就去跟醫生講這件事。',
-      escape: '東西沒壞，可是沒在動。我檢修單上最怕寫的就是這一行。'
+      escape: '標靶還在。那就不是零件被拔掉，是裝著卻沒在動——我檢修單上最怕寫的就是這一行。'
     }
   },
 

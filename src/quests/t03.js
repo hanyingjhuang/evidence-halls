@@ -91,83 +91,83 @@ export default {
     { sample: 's_cr', assay: 'a_ngs', arm: 'c_none',
       shows: '42 位達到完全緩解的病人裡，33 位在 10⁻⁵ 這個靈敏度下驗不到殘留病灶；其餘 9 位因為技術因素無法判讀。',
       rules: ['l_allcr'], supports: ['l_threshold'],
-      quote: 'Of 42 patients with a CR or sCR, 33 (79%) also had MRD-negative status at a sensitivity level of 10−5, corresponding to 26% (95% CI, 19 to 34) of the treated population; the remaining 9 patients (21%) could not be evaluated for MRD.' },
+      where: 'Results — Efficacy（微量殘存病灶）' },
 
     { sample: 's_cr', assay: 'a_ngs', arm: 'c_depth',
       shows: '把那 42 位拆開看：33 位在完全緩解前三個月內驗不到，8 位因技術問題無法判讀，1 位在那個時間窗內沒有資料。',
       rules: ['l_allcr'], supports: ['l_threshold'],
-      quote: 'Of 42 patients with a CR or sCR, 33 were MRD-negative at 10−5 within a 3-month window before first having a CR or sCR, 8 could not be evaluated for MRD because of technical deficiencies, and 1 did not have values within the 3-month window before a CR or sCR.' },
+      where: 'Results — Efficacy（微量殘存病灶）' },
 
     { sample: 's_treated', assay: 'a_rate', arm: 'c_denom',
       shows: '同樣是那 33 個人：放回 42 位完全緩解者裡算是 79%，放回 128 位已輸注者裡算是 26%。兩個數字，同一批人。',
       rules: ['l_everyone'], supports: ['l_threshold'],
-      quote: 'Minimal residual disease (MRD)–negative status (<10−5 nucleated cells) was confirmed in 33 patients, representing 26% of all 128 patients who were treated and 79% of the 42 patients who had a complete response or better.' },
+      where: 'Results — Efficacy（微量殘存病灶）' },
 
     { sample: 's_relapse', assay: 'a_sbcma', arm: 'c_progress',
       shows: '惡化的時候可以評估的 71 位病人裡，69 位（97%）血清 BCMA 回升，和帶著 BCMA 的骨髓瘤重新長起來一致。',
       rules: ['l_cured', 'e_loss'], supports: ['e_keeps'],
-      quote: 'At disease progression, 69 of 71 patients (97%) had rising sBCMA levels (>40 ng per milliliter) consistent with progression of BCMA-expressing myeloma.' },
+      where: 'Results — Biomarkers（可溶性 BCMA）' },
 
     { sample: 's_treated', assay: 'a_depth', arm: 'c_depth',
       shows: '達到完全緩解的那一群，中位無惡化存活 20.2 個月——比別人長，但不是沒有惡化。',
       rules: ['l_cured'], supports: [],
-      quote: 'The Kaplan–Meier estimated median progression-free survival was 8.8 months overall (95% CI, 5.6 to 11.6), 12.1 months (95% CI, 8.8 to 12.3) at the 450×106 dose, and 20.2 months (95% CI, 12.3 to could not be estimated) in patients having a complete or stringent complete response.' },
+      where: 'Results — Efficacy（無惡化存活）' },
 
     /* ── 病再回來的時候 ── */
     { sample: 's_relapse', assay: 'a_bcma', arm: 'c_progress',
       shows: '惡化時可以評估的 71 位裡，只有 3 位（4%）懷疑失去 BCMA。曾經有反應而又可評估的 16 位裡，15 位（94%）骨髓裡的癌細胞仍然帶著 BCMA。',
       rules: ['e_loss'], supports: ['e_keeps'],
-      quote: 'Loss of tumor BCMA expression was suspected in 3 of 71 patients (4%) who could be evaluated at progression... 15 of 16 evaluated patients who had a response (94%) retained BCMA-expressing tumor cells in bone marrow.' },
+      where: 'Results — Biomarkers（腫瘤 BCMA 表現）' },
 
     { sample: 's_kinetics', assay: 'a_ada', arm: 'c_none',
       shows: '抗藥抗體陽性的比例隨時間上升，3 個月 21%（102 人中 21 位），12 個月 65%（52 人中 34 位）。可是暴露量、反應率和無惡化存活都沒有因此改變。',
       rules: ['e_anti'], supports: [],
-      quote: 'the percentage of antidrug antibody–positive patients increased over time, from 21% (21 of 102) at month 3 to 65% (34 of 52) at month 12... Antidrug antibodies had no effect on the incidence of response or of complete response or better and had no noticeable effect on progression-free survival.' },
+      where: 'Results — Pharmacokinetics（抗藥抗體）' },
 
     { sample: 's_kinetics', assay: 'a_persist', arm: 'c_none',
       shows: '6 個月時，49 位可評估的病人裡 29 位（59%）血中仍驗得到 CAR-T；12 個月時，11 位裡 4 位（36%）。',
       rules: ['e_gone'], supports: [],
-      quote: 'CAR+ T cells were detected in 29 of 49 patients (59%) at 6 months and in 4 of 11 patients (36%) at 12 months after infusion.' },
+      where: 'Results — Pharmacokinetics（細胞持續）' },
 
     /* ── 劑量 ── */
     { sample: 's_doses', assay: 'a_rate', arm: 'c_dose',
       shows: '三個劑量由低到高，反應率是 4 人中 2 位（50%）、70 人中 48 位（69%）、54 人中 44 位（81%）；完全緩解以上是 25%、29%、39%。',
       rules: ['d_no'], supports: ['d_yes'],
-      quote: 'At the target doses of 150×106, 300×106, and 450×106 CAR+ T cells, a response was observed in 2 of 4 patients (50%), in 48 of 70 patients (69%), and in 44 of 54 patients (81%), respectively, and a complete response or better was observed in 1 of 4 patients (25%), in 20 of 70 patients (29%), and in 21 of 54 patients (39%).' },
+      where: 'Results — Efficacy（依劑量）' },
 
     { sample: 's_doses', assay: 'a_ae', arm: 'c_dose',
       shows: '第三級以上的細胞激素釋放症候群，三組分別是 0 位、70 人中 4 位（6%）、54 人中 3 位（6%）。最高劑量那一組並沒有更多重度事件。',
       rules: ['d_worse'], supports: [],
-      quote: 'At doses of 150×106, 300×106, and 450×106 CAR+ T cells, cytokine release syndrome of any grade was observed in 2 of 4 patients (50%), 53 of 70 patients (76%), and 52 of 54 patients (96%), respectively, with cytokine release syndrome of grade 3 or higher observed in 0 patients, 4 patients (6%), and 3 patients (6%).' },
+      where: 'Results — Safety（依劑量）' },
 
     { sample: 's_kinetics', assay: 'a_depth', arm: 'c_depth',
       shows: '把暴露量分成四分位來看：暴露量越高的人，反應越深，無惡化存活也越長。',
       rules: ['d_safety'], supports: ['d_yes'],
-      quote: 'Exposures were higher in patients who had a response than in those who did not... and higher exposure was associated with deeper response and longer progression-free survival.' },
+      where: 'Results — Pharmacokinetics（暴露量與反應）' },
 
     { sample: 's_doses', assay: 'a_depth', arm: 'c_dose',
       shows: '最高劑量那一組，中位反應持續 11.3 個月、中位無惡化存活 12.1 個月；整體則是 10.7 個月和 8.8 個月。',
       rules: ['d_safety'], supports: ['d_yes'],
-      quote: 'The median response duration and progression-free survival were numerically longer at the 450×106 dose (11.3 months and 12.1 months, respectively).' },
+      where: 'Results — Efficacy（依劑量的反應持續）' },
 
     /* ── 做得出來，可是分不開任何東西 ── */
     { sample: 's_treated', assay: 'a_rate', arm: 'c_none',
       shows: '128 位已輸注的病人裡，94 位（73%）有反應。',
       rules: [], supports: [],
       why: '一個總反應率不說「驗不到」是什麼意思，也不說病為什麼會回來。',
-      quote: 'At a median follow-up of 13.3 months, 94 of 128 patients (73%; 95% confidence interval [CI], 66 to 81) had a response.' },
+      where: 'Results — Efficacy（總反應率）' },
 
     { sample: 's_enrolled', assay: 'a_rate', arm: 'c_none',
       shows: '140 人報名並完成採血分離，其中 12 人在輸注前就離開了試驗。',
       rules: [], supports: [],
       why: '人數本身不回答你問的三件事裡的任何一件。',
-      quote: 'Between December 13, 2017, and November 13, 2018, a total of 140 patients were enrolled and underwent leukapheresis, of whom 128 received ide-cel infusions.' },
+      where: 'Results — Patients（收案）' },
 
     { sample: 's_baseline', assay: 'a_bcma', arm: 'c_none',
       shows: '治療前的 112 份腫瘤檢體裡，110 份（98%）表現 BCMA，其中 109 份有一半以上的漿細胞是 BCMA 陽性。',
       rules: [], supports: [],
       why: '治療前都有，不等於惡化時還在。要有惡化當時那一份放在旁邊才比得出來。',
-      quote: 'At baseline, 110 of 112 tumor samples (98%) expressed BCMA, with 109 having at least 50% BCMA-positive plasma cells.' },
+      where: 'Results — Biomarkers（基礎 BCMA 表現）' },
 
     { sample: 's_relapse', assay: 'a_ngs', arm: 'c_none',
       shows: '惡化當時的骨髓驗得到癌細胞。',
@@ -183,13 +183,13 @@ export default {
       shows: '84% 出現細胞激素釋放症候群，其中第三級以上 5%；神經方面的事件 18%，第三級 3%，沒有第四級以上。',
       rules: [], supports: [],
       why: '安全性數字不回答深度、逃脫或劑量這三件事。',
-      quote: 'Cytokine release syndrome occurred in 107 patients (84%) and was mostly of grade 1 or 2... Investigator-identified neurotoxic effects were reported in 23 patients (18%), of whom 4 (3%) had grade 3 events; no grade 4 or 5 neurotoxic effects were observed.' },
+      where: 'Results — Safety（細胞激素釋放症候群）' },
 
     { sample: 's_treated', assay: 'a_depth', arm: 'c_none',
       shows: '整體的中位無惡化存活是 8.8 個月。',
       rules: [], supports: [],
       why: '一個沒有分組的總中位數，分不開你要分的任何一種講法。',
-      quote: 'The Kaplan–Meier estimated median progression-free survival was 8.8 months overall (95% confidence interval, 5.6 to 11.6).' }
+      where: 'Results — Efficacy（無惡化存活）' }
   ],
 
   items: [

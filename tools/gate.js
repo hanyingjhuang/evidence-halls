@@ -13,7 +13,50 @@
 
    Run: node tools/gate.js            */
 
+import { readFileSync } from 'node:fs';
 import { QUESTS, HALLS, PLANNED } from '../src/quests/index.js';
+
+/* The engine's own vocabulary, read out of main.js rather than restated here.
+   Every one of these lookups falls back to a default when a key is missing, so
+   a typo in a quest file does not throw — it silently draws the wrong thing.
+   A room that quietly loses its dusk light is the kind of defect nobody sees
+   until a student is standing in it. */
+const ENGINE = (() => {
+  const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const keysOf = (name, kind = 'const') => {
+    const at = src.indexOf(`${kind} ${name} = {`);
+    if (at < 0) return null;
+    let i = src.indexOf('{', at), depth = 0, end = i;
+    for (; end < src.length; end++) {
+      if (src[end] === '{') depth++;
+      else if (src[end] === '}' && --depth === 0) break;
+    }
+    // Split the object's top level on its own commas, then take each chunk's
+    // leading name. Must know about strings and comments: a comma inside either
+    // is not a separator, and FACE's own comments contain several.
+    const body = src.slice(i + 1, end), out = new Set();
+    let d = 0, chunk = '', inStr = '', inCom = '';
+    const take = () => {
+      const m = chunk.match(/^\s*'?([A-Za-z][\w-]*)'?\s*[:(]/);
+      if (m) out.add(m[1]);
+      chunk = '';
+    };
+    for (let k = 0; k < body.length; k++) {
+      const ch = body[k], next = body[k + 1];
+      if (inCom) { if (inCom === '*' ? ch === '*' && next === '/' && ++k : ch === '\n') inCom = ''; continue; }
+      if (inStr) { if (ch === '\\') k++; else if (ch === inStr) inStr = ''; chunk += ch; continue; }
+      if (ch === '/' && (next === '*' || next === '/')) { inCom = next === '*' ? '*' : '/'; k++; continue; }
+      if (ch === '"' || ch === "'" || ch === '`') { inStr = ch; chunk += ch; continue; }
+      if ('{(['.includes(ch)) d++;
+      else if ('})]'.includes(ch)) d--;
+      if (ch === ',' && d === 0) take(); else chunk += ch;
+    }
+    take();
+    return out;
+  };
+  return { face: keysOf('FACE'), holder: keysOf('HOLDER'), shell: keysOf('SHELL'),
+           light: keysOf('LIGHTMOOD'), body: keysOf('PEOPLE') };
+})();
 
 const fails = [];
 const warns = [];
@@ -116,7 +159,7 @@ for (const [id, Q] of Object.entries(QUESTS)) {
     for (const h of [...r.rules, ...(r.supports || [])])
       if (!hIds.has(h)) fail(id, `${tag}：排除/支持了不存在的可能 ${h}`);
     // a number on screen must trace to a sentence in the paper
-    if (hasDigit(r.shows) && !r.quote) fail(id, `${tag}：結果裡有數字卻沒有原文出處`);
+    if (hasDigit(r.shows) && !r.where) fail(id, `${tag}：結果裡有數字卻沒有指出論文的哪一段`);
     // a result that settles nothing must say why, or the student learns nothing from it
     if (!r.rules.length && !(r.supports || []).length && !r.why)
       fail(id, `${tag}：這個結果排除不了任何可能，卻沒有寫為什麼`);
@@ -131,7 +174,17 @@ for (const [id, Q] of Object.entries(QUESTS)) {
       if (!Q.runs.some(r => r.rules.includes(rv))) fail(id, `${f}：沒有任何結果排除得了「${Q.hypotheses[rv].text}」`);
     if (!Q.runs.some(r => (r.supports || []).includes(fam.truth)))
       fail(id, `${f}：沒有任何結果正面支持答案`);
-    if (minimal.length < 2) fail(id, `${f}：只有 ${minimal.length} 條路可以走，至少要兩條`);
+    /* Two routes is the default, so no quest has one key sequence. But a real
+       study often answers a question with exactly one experiment per rival, and
+       inventing a second route means tagging a run with a rival it does not
+       actually contradict — which teaches the student a false inference. A
+       family may therefore declare `sole`, naming why, and the gate reports it
+       rather than accepting a stretched tag. */
+    if (minimal.length < 2) {
+      if (fam.sole) warns.push(`${id}: ${f}：只有 1 條路（已聲明）──${fam.sole}`);
+      else fail(id, `${f}：只有 ${minimal.length} 條路可以走，至少要兩條`);
+    }
+    if (minimal.length > 1 && fam.sole) fail(id, `${f}：聲明了只有一條路，實際有 ${minimal.length} 條，把聲明拿掉`);
   }
 
   const space = Q.samples.length * Q.assays.length * Q.arms.length;
@@ -206,6 +259,18 @@ for (const [id, Q] of Object.entries(QUESTS)) {
   if (!hall) { fails.push(`${id}: hall ${Q.hall} 不存在`); continue; }
   if (hall.doors[Q.door] !== id) fails.push(`${id}: 它說自己在 ${hall.name} 第 ${Q.door + 1} 扇，那扇門其實是 ${hall.doors[Q.door]}`);
   if (PLANNED[id] !== Q.title) fails.push(`${id}: 門牌寫「${PLANNED[id]}」，房間裡寫「${Q.title}」`);
+
+  /* the engine must really implement every look the quest asks for */
+  const vocab = (set, val, what) => {
+    if (set && val && !set.has(val)) fail(id, `${what}「${val}」引擎裡沒有，會悄悄換成別的樣子`);
+  };
+  vocab(ENGINE.shell, Q.room.shell, '房型');
+  vocab(ENGINE.light, Q.room.light, '光線');
+  for (const it of Q.items) {
+    vocab(ENGINE.holder, it.is, `${it.id} 的家具`);
+    vocab(ENGINE.face, it.art && it.art.kind, `${it.id} 的畫面`);
+  }
+  for (const c of Q.cast) vocab(ENGINE.body, c.body, `${c.id} 的身形`);
 }
 
 if (warns.length) { console.log('\n提醒'); warns.forEach(w => console.log('  · ' + w)); }
