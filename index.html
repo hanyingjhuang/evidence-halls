@@ -539,7 +539,9 @@ kbd{font-family:var(--font-data);font-size:.72em;padding:.08em .42em;border-radi
 #panel .whys{margin:.5em 0 0;padding:0;list-style:none;display:grid;gap:.45em}
 #panel .whys li{font-size:.9rem;line-height:1.75;color:var(--muted);
   padding-left:.9em;border-left:2px solid rgba(201,163,92,.3)}
-#panel .whys li b{display:block;color:var(--ink);font-size:.86rem;letter-spacing:.04em;margin-bottom:.1em}
+#panel .whys li b{display:block;color:var(--ink);font-size:.88rem;line-height:1.6;margin-bottom:.2em}
+#panel .whys li.ok{border-left-color:var(--gold)}
+#panel .whys li.ok b{color:var(--gold)}
 
 #panel .paper .cite{margin:.3em 0;line-height:1.75;font-size:.94rem}
 #panel .paper a{color:#8ddacb}
@@ -558,6 +560,13 @@ kbd{font-family:var(--font-data);font-size:.72em;padding:.08em .42em;border-radi
 @keyframes pinring{
   0%,100%{box-shadow:0 0 0 0 rgba(238,212,154,.75),0 0 18px rgba(238,212,154,.6)}
   50%{box-shadow:0 0 0 7px rgba(238,212,154,0),0 0 26px rgba(238,212,154,.85)}}
+
+/* the body carries where the player is; these names are namespaced so they
+   cannot collide with a component class */
+body.in-hall-0{--accent:#8ddacb}
+body.in-hall-1{--accent:#f0b3aa}
+body.in-hall-2{--accent:#eed49a}
+body.in-hall-3{--accent:#9fe0c1}
 </style>
 
 <div id="stage" aria-hidden="true"></div>

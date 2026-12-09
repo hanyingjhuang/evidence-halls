@@ -23,13 +23,13 @@ export default {
   room: { shell: 'ward', light: 'afternoon', dress: 'school' },
 
   cast: [
-    { id: 'dad', name: '鄭先生', role: '委託人', at: [-3.4, 4.0], body: 'work-man',
+    { id: 'dad', name: '鄭先生', role: '委託人', at: [-2.2, 4.4], body: 'work-man',
       says: {
         open: '宇翔的隊徽掉了一顆釦子，他說要自己縫回去。醫生講的那個比例，我聽了三次還是不懂。',
         mid: '你要看什麼儘管看。我只求你講我聽得懂的話。',
         done: '我懂了。我會把這幾張話記起來，明天門診再問一次。'
       } },
-    { id: 'nurse', name: '趙佩珊', role: '個案管理師', at: [3.6, -2.4], body: 'clinic-woman',
+    { id: 'nurse', name: '趙佩珊', role: '個案管理師', at: [2.6, -4.0], body: 'clinic-woman',
       says: {
         open: '我這裡有一張流程圖，從報名到輸注，每一格都會掉人。要不要先看那張？',
         flow: '九十二個報名，七十五個真的打進去。中間那十七個不是數字，是十七個等不到的孩子。',
@@ -38,7 +38,7 @@ export default {
         dose: '劑量是照體重算的，不是打越多越好。那張散布圖你看了就知道。',
         small: '六個人。你要拿六個人的中位數，去跟一位父親保證他兒子的時程嗎？'
       } },
-    { id: 'lab', name: '鍾育豪', role: '醫檢師', at: [4.4, 3.2], body: 'lab-man',
+    { id: 'lab', name: '鍾育豪', role: '醫檢師', at: [5.3, 1.0], body: 'lab-man',
       says: {
         open: '我先看標籤。你要調的是哪一次的流式資料，復發那次還是一開始那次？',
         cd19: '一開始那管，CD19 亮得很清楚。復發那管，同一個閘門裡幾乎空了。細胞還在，記號沒了。',
@@ -49,7 +49,7 @@ export default {
 
   /* 房間裡的東西。`art` 說明上面畫什麼，由引擎依資料繪製。 */
   items: [
-    { id: 'poster', name: '走廊上的衛教海報', at: [-6.2, -5.2], is: 'poster',
+    { id: 'poster', name: '走廊上的衛教海報', at: [-5.7, -6.0], is: 'poster',
       art: { kind: 'big', eyebrow: '衛教', big: '81%', cap: '整體緩解率', fine: '75 位接受輸注的病人' },
       look: '最大的那一行寫著「整體緩解率 81%」。下面一行小字：「75 位接受輸注的病人」。',
       gives: ['rate81'],
@@ -57,7 +57,7 @@ export default {
         text: '同一張海報，你現在看得見那行小字的位置了：81% 的分母是 75，不是報名的 92。海報沒有寫錯，是它沒有把前面那一段印出來。',
         gives: ['denominator'] } },
 
-    { id: 'flow', name: '護理站的流程圖', at: [3.0, -4.6], is: 'chart',
+    { id: 'flow', name: '護理站的流程圖', at: [2.7, -6.0], is: 'chart',
       art: { kind: 'funnel', steps: [['報名', 92], ['輸注', 75]], hidden: true,
         mid: [['製程問題', 7], ['死亡', 7], ['不良事件', 3]] },
       look: '一張從上往下的圖。最上面「報名 92」，最下面「接受輸注 75」，中間幾格被釘書針壓住。',
@@ -66,7 +66,7 @@ export default {
         text: '佩珊把釘書針拆了。中間三行寫著：製程問題 7、死亡 7、不良事件 3。報名到輸注之間，少了 17 個孩子。',
         gives: ['enrolled92'] } },
 
-    { id: 'itt', name: '抽屜裡的統計附錄', at: [5.2, -5.0], is: 'paper',
+    { id: 'itt', name: '抽屜裡的統計附錄', at: [5.6, -6.0], is: 'paper',
       art: { kind: 'rows', title: '全體報名者分析', rows: [['分母', '92 人'], ['緩解率', '66%'], ['95% CI', '56–76']] },
       look: '一份影印本，標題是「全體報名者分析」。表格裡有一個數字：66%，括號裡寫 95% CI 56–76。',
       gives: ['itt66'], needs: 'enrolled92',
@@ -74,28 +74,28 @@ export default {
         text: '那個括號你現在讀得出來了：真正的比例大概落在五成六到七成六之間。這份資料沒有辦法把它縮得更窄。',
         gives: ['interval'] } },
 
-    { id: 'ruler', name: '壓在玻璃墊下的說明卡', at: [6.2, -4.0], is: 'card',
+    { id: 'ruler', name: '壓在玻璃墊下的說明卡', at: [-3.4, 1.8], is: 'card',
       art: { kind: 'bracket', cap: '信賴區間', fine: '人數越少，括號越寬' },
       look: '一張護貝卡，畫著一條橫線和兩端的括號。「括號告訴你這個數字有多穩。人數越少，括號越寬。」',
       gives: ['ci'] },
 
-    { id: 'sub', name: '次族群分析的森林圖', at: [3.0, 3.6], is: 'chart',
+    { id: 'sub', name: '次族群分析的森林圖', at: [4.6, -3.4], is: 'chart',
       art: { kind: 'forest', rows: [['做過移植', 0.81, 0.66, 0.92], ['沒做過移植', 0.82, 0.68, 0.92],
         ['高風險基因', 0.79, 0.54, 0.94], ['唐氏症', 0.83, 0.52, 0.98]] },
       look: '幾條橫線上下排著：做過移植的、沒做過的、帶高風險基因的、唐氏症的。比例都落在 79% 到 83% 之間，括號都很寬。',
       gives: ['subgroup'], needs: 'ci' },
 
-    { id: 'badge', name: '宇翔的藍色隊徽', at: [-4.8, 4.4], is: 'cloth',
+    { id: 'badge', name: '宇翔的藍色隊徽', at: [-6.9, 1.2], is: 'cloth',
       art: { kind: 'badge', ring: '#2f5f8a', gone: true },
       look: '一枚布質隊徽，中間本來該有一顆藍釦子，現在只剩線頭。布還在，記號不見了。',
       gives: ['badgegone'] },
 
-    { id: 'flow1', name: '初診的流式圖', at: [5.6, 2.0], is: 'screen',
+    { id: 'flow1', name: '初診的流式圖', at: [7.2, -3.8], is: 'screen',
       art: { kind: 'cyto', dense: true, tag: 'CD19+', axes: ['初診'] },
       look: '一張流式細胞圖。右上那一群細胞很亮，旁邊標著 CD19+。',
       gives: ['cd19pos'] },
 
-    { id: 'flow2', name: '復發那次的流式圖', at: [5.6, 0.4], is: 'screen',
+    { id: 'flow2', name: '復發那次的流式圖', at: [7.2, -1.8], is: 'screen',
       art: { kind: 'cyto', dense: false, tag: 'CD19−', axes: ['復發時'] },
       look: '同樣的閘門，同樣的位置，這一次幾乎空了。旁邊標著 CD19−。',
       gives: [], needs: 'cd19pos',
@@ -103,7 +103,7 @@ export default {
         text: '兩張疊在一起，就是那枚隊徽：布還在，釦子掉了。驗過 CD19 的 16 個復發裡，15 個已經不帶 CD19（其中 3 個還混著帶 CD19 的細胞），只有 1 個仍然是 CD19+。癌細胞換掉了記號，不是細胞沒有作用。',
         gives: ['antigenloss'] } },
 
-    { id: 'expand', name: '擴增量的對照表', at: [6.2, -1.0], is: 'paper',
+    { id: 'expand', name: '擴增量的對照表', at: [7.2, 2.4], is: 'paper',
       art: { kind: 'rows', title: '血中擴增（AUC0–28d）', rows: [['有反應', '315,000'], ['無反應', '301,000'], ['差距', '不到 5%']] },
       look: '兩組的血中擴增量：有反應的 315,000，沒有反應的 301,000。兩個數字差不到 5%。',
       gives: ['sameauc'],
@@ -111,7 +111,7 @@ export default {
         text: '育豪把同一份報告往後翻：細胞留在血裡的中位時間是 168 天，最短 20 天，最長 617 天，算了 60 個人。留多久的差距，比擴增量的差距大得多。',
         gives: ['persist'] } },
 
-    { id: 'dose', name: '釘在板上的散布圖', at: [6.2, 0.6], is: 'chart',
+    { id: 'dose', name: '釘在板上的散布圖', at: [7.2, 0.3], is: 'chart',
       art: { kind: 'scatter', xlab: '輸注細胞數', ylab: '血中擴增量', note: 'r² < 0.001' },
       look: '橫軸是輸注的細胞數，縱軸是細胞在血裡擴增的量。點散得到處都是，看不出一條線；角落印著 r² < 0.001。',
       gives: ['nodose'],
@@ -119,7 +119,7 @@ export default {
         text: '佩珊把橫軸的刻度指給你看：最低每公斤 0.2 百萬，最高 5.4 百萬，差了二十七倍。在這麼寬的範圍裡還是一條平的線——這才是那張圖真正說的話。',
         gives: ['doserange'] } },
 
-    { id: 'tmax', name: '擴增時間的表格', at: [4.0, 1.2], is: 'paper',
+    { id: 'tmax', name: '擴增時間的表格', at: [7.2, 4.5], is: 'paper',
       art: { kind: 'rows', title: '擴增到最高點（Tmax）', rows: [['有反應', '10 天'], ['無反應', '20 天']] },
       look: '有反應的人，擴增到最高點的中位數是 10 天；沒有反應的是 20 天。',
       gives: ['tmax'],
@@ -127,7 +127,7 @@ export default {
         text: '育豪在旁邊補了人數：有反應的 60 人，沒有反應的 6 人。六個人的中位數，不足以拿來預測任何一個孩子。',
         gives: ['smalln'] } },
 
-    { id: 'bcell', name: '免疫球蛋白補充紀錄', at: [-6.4, 1.6], is: 'paper',
+    { id: 'bcell', name: '免疫球蛋白補充紀錄', at: [-6.9, -0.8], is: 'paper',
       art: { kind: 'rows', title: '免疫球蛋白補充', rows: [['有反應者', '全部出現 B 細胞缺乏'], ['六個月仍缺乏', '83%'], ['處理', '每月補充']] },
       look: '一本登記簿，很多孩子每個月都來補充免疫球蛋白。備註欄寫著「B 細胞缺乏」。有反應的孩子全都出現。',
       gives: [], needs: 'cd19pos',
@@ -135,7 +135,7 @@ export default {
         text: '正常的 B 細胞也帶著 CD19。CAR-T 認記號，不認好壞，所以把正常 B 細胞一起清掉了。有反應的孩子全部出現這件事——它不是失敗，是細胞確實認得那個記號的證據，而且可以用每月補充處理。',
         gives: ['ontarget'] } },
 
-    { id: 'crs', name: '加護病房的轉入紀錄', at: [-6.4, -0.4], is: 'paper',
+    { id: 'crs', name: '加護病房的轉入紀錄', at: [-6.9, -2.8], is: 'paper',
       art: { kind: 'rows', title: '輸注後轉入加護病房', rows: [['發生', '35 人 / 75'], ['中位住院', '7 天'], ['最早', '輸注後 3 天']] },
       look: '一疊轉入單。發燒、血壓掉、呼吸急促。75 個孩子裡有 35 張，最早那一張離輸注只有三天。',
       gives: ['crs'],
@@ -143,7 +143,7 @@ export default {
         text: '佩珊把整批統計翻給你看：77% 出現細胞激素釋放症候群，第三級 21%、第四級 25%，加起來 35 個孩子，和轉入單的張數一樣。一位孩子在症候群緩解中因腦出血過世。',
         gives: ['crsgrade'] } },
 
-    { id: 'abs', name: '釘在公告板上的摘要影本', at: [-6.4, -1.8], is: 'poster',
+    { id: 'abs', name: '釘在公告板上的摘要影本', at: [-2.7, -6.0], is: 'poster',
       art: { kind: 'quote', title: '摘要（影本）', lines: ['The cytokine release syndrome', 'occurred in 77% of patients,', '48% of whom received tocilizumab.'],
         pencil: '鉛筆字：48% 很嚴重？' },
       look: '一張摘要影本，有人用紅筆圈起一句：「細胞激素釋放症候群發生於 77% 的病人，其中 48% 接受 tocilizumab。」旁邊有人用鉛筆寫了「48% 很嚴重？」',
@@ -152,12 +152,12 @@ export default {
         text: '佩珊把分母指出來：那個 48%，算的是「發生過症候群的 58 個人」，不是全部 75 個。實際接受 tocilizumab 的是 28 人，佔全部的 37%。鉛筆那行寫錯了。',
         gives: ['toci48'] } },
 
-    { id: 'efs', name: '牆上的無事件存活曲線', at: [-4.6, -5.6], is: 'chart',
+    { id: 'efs', name: '牆上的無事件存活曲線', at: [-3.3, -3.6], is: 'chart',
       art: { kind: 'curve', title: '無事件存活', pts: [[0, 1], [6, 0.73], [12, 0.50]], xlab: '月' },
       look: '一條往右走的階梯線，六個月時在 73%，十二個月在 50%。這張的標題是「無事件存活」。',
       gives: ['efs'] },
 
-    { id: 'dur', name: '另一張曲線：緩解持續時間', at: [-2.0, -5.6], is: 'chart',
+    { id: 'dur', name: '另一張曲線：緩解持續時間', at: [-0.9, -3.6], is: 'chart',
       art: { kind: 'curve', title: '緩解持續時間', pts: [[0, 1], [6, 0.80], [12, 0.59]], xlab: '月', open: true },
       look: '另一條曲線，標題是「緩解持續時間」，只收進達到緩解的 61 個孩子。六個月 80%，十二個月 59%，右邊還有一長段沒有畫完。',
       gives: [], needs: 'efs',

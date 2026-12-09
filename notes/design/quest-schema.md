@@ -1,55 +1,87 @@
-# How a quest is built
+# What a quest file holds, and what the gate will not let through
 
-One door, one quest. A quest is data: the room it dresses, the people in it, the things that can be
-examined, and the board where the investigator states a verdict. The engine reads it; nothing about a
-quest is coded by hand.
+A quest is one file under `src/quests/`. It is data, not code: the engine reads
+it and builds the room. `tools/gate.js` reads the same file and refuses it if
+the puzzle does not hold. Write the quest, run `node tools/gate.js`, fix what it
+names, and only then look at the room.
 
 ## The shape
 
 ```js
 export default {
-  id, hall, door, title, subtitle,
-  client: {name, age, is, asks},        // who asked, and the question in their own words
-  room: {shell, light, dress},          // which room template and how it is dressed
-  cast: [{id, name, role, at, body, says}],
-  items: [{id, name, at, is, look, gives, needs, again}],
-  clues: {id: {name, line, worth}},     // what a player can hold
-  turns: [{id, who, needs, ask, options}],
-  board: {ask, options, support, traps},
-  paper: {authors, title, journal, year, pmid}   // shown only after the board is answered
-}
+  id, hall, door,              // where its door is
+  title, subtitle,
+  client: { name, is, asks },  // who is waiting, and the question in their words
+  room: { shell, light, dress },
+  cast:  [ { id, name, role, at:[x,z], body, says:{ open, mid, done, ...keys } } ],
+  items: [ { id, name, at:[x,z], is, art, look, gives, needs,
+             again: { has, text, gives } } ],
+  clues: { id: { name, line } },
+  turns: [ { id, who, needs, ask, options:[ { text, ok, gives, says, back } ] } ],
+  board: [ { id, ask, reply, options:[ { id, text, ok, why, nudge } ],
+             support, supportAsk, enough } ],
+  paper: { authors, title, journal, year, vol, pages, pmid, note }
+};
 ```
 
-## The rules the gate enforces
-
-1. **Two ways in.** At least two different orders of examining items reach every clue the board
-   needs. A quest with one path is a corridor, not an investigation.
-2. **No guessing.** The board's correct option alone does not pass. The investigator must also
-   select the clues that support it, and those clues must be in hand.
-3. **Every clue is reachable** from the quest's start, and **every trap is recoverable** — a wrong
-   answer costs a turn and a correction, never the quest.
-4. **No orphan text.** Every clue is given by some item or turn; every `needs` names a clue or flag
-   that something else gives.
-5. **A wrong verdict never passes**, including the one a careless reader would pick.
+`is` picks the furniture that holds a thing: `poster` `chart` `paper` `screen`
+`cloth` `card`. `art.kind` picks what is drawn on it: `big` `funnel` `rows`
+`bracket` `forest` `curve` `scatter` `cyto` `quote` `badge`. The two are
+independent, so a new quest combines them rather than writing canvas code.
+`art.then` is the face the thing shows once its second reading has happened.
 
 ## Hints behind clues, clues behind hints
 
-An item's `look` is what anyone sees. Its `again` is what the same item says once the investigator
-holds a particular clue — the second look is where the hint lives. So a clue opens a hint, and that
-hint points at the item whose first look was meaningless. The gate checks that every `again` has a
-`needs` that something else can give, and that no `again` is the only source of a board clue: a
-player who misses it can still get there another way.
+A thing's `look` is what anyone walking past would see. Its `again.text` is what
+the same thing says once the investigator holds `again.has` — and that is
+usually where the evidence is. The poster says 81%. Only after the investigator
+knows that 92 people enrolled does the same poster say that 81% counted 75.
+
+Three rules keep that from becoming a maze:
+
+- A second reading needs the thing to have been **looked at once** and the key
+  to be **in hand**. A thing cannot gate its first and second look on the same
+  key; the gate fails that, because the second text would show first.
+- A thing with a second reading left to give is marked `!` in the room, on the
+  minimap, and in the line under the compass. Nobody has to re-check sixteen
+  objects by hand.
+- `needs` hides a thing's meaning, never the thing. A gated thing still shows
+  its name and says, in character, that it means nothing yet.
+
+## The board
+
+Each question takes an answer **and** its evidence, handed over together and
+graded once. Three rules:
+
+- `enough` is strictly less than `support.length`. Several different sets pass,
+  so an investigator who reasons correctly is not rejected for citing one card
+  rather than another. The gate fails a board where only one set works.
+- Every wrong option carries a `nudge`, which is what the client says when it is
+  handed over — a question that points at the hole, never the answer. `why`, the
+  reasoning, is withheld until the case is settled.
+- `reply` is what the client says when that question is answered. It belongs to
+  the question, not to the person, so the replies follow the argument.
+
+A wrong answer costs nothing but a `tries` count, which trims the experience
+awarded. The nudge is usually the clue.
+
+## Every clue carries weight
+
+The gate fails a clue that backs no answer and opens nothing. A clue exists to
+support a verdict (`board[].support`) or to open a second reading or a
+conversation (`needs`, `again.has`). Anything else is decoration, and decoration
+in a puzzle reads as a lead.
 
 ## Length
 
-Fifteen to thirty minutes is a consequence of the content, not a setting: roughly 14 to 20 examines
-and turns, each with 40 to 90 characters of Chinese to read, plus one board that is re-answered once
-on average. The gate reports the count and the reading time per quest so the figure can be checked
-rather than asserted.
+Fifteen to thirty minutes is the target, and it is a consequence, not a setting.
+T01 reaches it with 16 things, 6 of which have a second reading, 8 conversations
+and 3 verdicts: about 41 deliberate actions and 4,500 characters of Chinese.
+The gate reports those counts. It does not claim a number of minutes, because
+only playing it says that.
 
-## Credit
+## Scientific accuracy
 
-Each quest rests on one published study. The credit is shown when the board is answered, never
-before — knowing which paper it is would give away the answer. The science in the quest is the
-paper's; the people, the village, the dates and every number attached to a named character are
-written for teaching and are not the paper's data.
+Every number comes from the full text of the paper in `paper`, read before the
+quest is written. The traps are real misreadings of that paper, not invented
+errors. A quest whose paper has not been read in full is not written.

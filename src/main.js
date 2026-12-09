@@ -838,6 +838,28 @@ function floorTex(kind) {
         }
         g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, y, w, 1.5);
       }
+    } else if (kind === 'marble') {
+      // pale stone in large slabs, with veins that cross the joints
+      g.fillStyle = '#cdc6b8'; g.fillRect(0, 0, w, h);
+      speckle(g, w, h, 2600, ['#bdb5a5', '#e2dccf', '#a9a091'], 0.5, 2.2);
+      g.strokeStyle = 'rgba(120,112,100,.3)'; g.lineWidth = 2.5;
+      for (let i = 0; i <= w; i += 256) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); }
+      g.strokeStyle = 'rgba(108,100,88,.26)';
+      for (let v = 0; v < 14; v++) {
+        g.lineWidth = 1 + Math.random() * 2.4; g.beginPath();
+        let x = Math.random() * w, y = -20; g.moveTo(x, y);
+        while (y < h + 20) { x += (Math.random() - 0.5) * 120; y += 50 + Math.random() * 70; g.lineTo(x, y); }
+        g.stroke();
+      }
+    } else if (kind === 'resin') {
+      // a poured floor, seamless, with a faint flow left in it
+      g.fillStyle = '#8f9aa0'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 70; i++) {
+        const gr = g.createRadialGradient(Math.random() * w, Math.random() * h, 4, Math.random() * w, Math.random() * h, 120 + Math.random() * 190);
+        gr.addColorStop(0, 'rgba(176,189,195,.2)'); gr.addColorStop(1, 'rgba(176,189,195,0)');
+        g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      }
+      speckle(g, w, h, 3400, ['#7d888e', '#b7c3c8'], 0.4, 1.3);
     } else if (kind === 'clinic') {
       g.fillStyle = '#ad9683'; g.fillRect(0, 0, w, h); speckle(g, w, h, 5000, ['#7d6a58', '#e8ddd2', '#98826d'], 0.6, 1.8);
       g.strokeStyle = 'rgba(90,70,55,.22)'; g.lineWidth = 2; for (let i = 0; i <= w; i += 154) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); }
@@ -852,6 +874,9 @@ const WALLS = {
   teal: { upper: '#1a4244', pattern: 'stripe', lower: '#38231a', rail: '#b08a4c' },
   rose: { upper: '#b99a88', pattern: 'dots', lower: '#7a4f47', rail: '#c9a35c' },
   mint: { upper: '#9fbab0', pattern: 'none', lower: 'tile', rail: '#6f988a' },
+  stone: { upper: '#8f9a96', pattern: 'none', lower: '#5c615e', rail: '#9aa39c' },
+  panel: { upper: '#3f5a5c', pattern: 'stripe', lower: '#43301f', rail: '#b08a4c' },
+  clean: { upper: '#c3d2d2', pattern: 'none', lower: 'tile', rail: '#8aa5a2' },
 };
 function wallTex(kind, repeatX) {
   const s = WALLS[kind];
@@ -1438,7 +1463,7 @@ function objective() {
     const pick = f => { const th = (L.things || []).find(x => f(lookState(x.it, p))); return th ? { x: th.lp.x, y: 1.6, z: th.lp.z } : null; };
     const o = pick(s => s.again) || pick(s => !s.seen && !s.gated);
     if (o) return o;
-    if (boardsOf(L.quest).some(b => !p.boards[b.id])) { const i = L.inter.find(x => x.id === 'board'); return i ? { x: i.x, y: 2.2, z: i.z } : null; }
+    if (boardsOf(L.quest).some(b => !p.boards[b.id])) { const i = L.inter.find(x => x.id === 'board'); return i ? { x: i.x, y: 0.9, z: i.z } : null; }
     return null;
   }
   if (L.doors) {
@@ -1446,14 +1471,14 @@ function objective() {
     const k = L.doors.findIndex(d => d.ready && !done.includes(d.qid));
     if (k < 0) return null;
     const it = L.inter.find(x => x.id === 'door' + k);
-    return it ? { x: it.x, y: 2.4, z: it.z } : null;
+    return it ? { x: it.x, y: 0.9, z: it.z + 0.5 } : null;
   }
   if (L.halls) {
     const done = S.closed || [];
     const k = L.halls.findIndex(h => h.H.doors.some(q => QUESTS[q] && !done.includes(q)));
     if (k < 0) return null;
     const it = L.inter.find(x => x.id === 'hall' + k);
-    return it ? { x: it.x, y: 2.4, z: it.z } : null;
+    return it ? { x: it.x, y: 0.9, z: it.z * 0.86 } : null;
   }
   return null;
 }
@@ -1597,16 +1622,23 @@ const head = (label, title, x = true) => `<div class="panel-head"><div><span cla
 const guideImg = () => `<span class="pic"><img class="guide-crop" src="${PORTRAIT.guide}" alt="偵探嚮導小晴"></span>`;
 
 /* ════════════════════════════════════════════════════════════════════════
-   23. STATION SHEET — tool choice, then the evidence puzzle (web edition rules)
+   22b. THE GUIDEBOOK
    ════════════════════════════════════════════════════════════════════════ */
 function helpHTML() {
-  return `<p>一場推理，三種醫檢任務。觀察、討論、查證，一起找出值得相信的答案。</p>
+  return `<p>四個廳，每個廳五扇門。門後各有一個人，帶著一個他自己答不出來的問題。</p>
     <div class="controls-grid"><div><b>移動</b><br>${IS_TOUCH ? '在畫面左下方拖曳；也可以點地面前往。' : 'WASD 或方向鍵，按住 Shift 加速；也可以點地面前往。'}</div><div><b>視角</b><br>${IS_TOUCH ? '在畫面右側拖曳旋轉視角。' : '拖曳畫面旋轉，滾輪縮放。'}</div>
-    <div><b>互動</b><br>${IS_TOUCH ? '靠近發亮處按「調查」，或直接點物件。' : '靠近發亮處按 E、空白鍵或 Enter，也可以直接點物件。'}</div><div><b>筆記與工具</b><br>${IS_TOUCH ? '右上角按鈕開啟筆記、工具與設定。' : 'J 開筆記、I 看工具、Esc 開設定。'}</div></div>
-    <h3>調查流程</h3><ol class="notes"><li>在偵探局選一扇案件門，閱讀案件檔案後接受案件。</li><li>到入口右手邊的調查工具台，取得四項工具。</li><li>跟著金色光標前往工作站：先選對工具，再完成判讀。站在工作站旁的人物，互動時也會開啟同一個工作站。</li><li>房間裡的物品都可以查看，靠近就會出現提示。</li><li>房間裡有三個發亮的問號，調查後可以得到額外經驗值。</li><li>完成所有線索就能結案，獲得醫檢偵探勳章。</li></ol>
-    <p class="muted">虛構故事與模擬結果供教學使用。可查閱資料、與同伴討論或詢問助教。</p>`;
+    <div><b>調查</b><br>${IS_TOUCH ? '靠近發亮處按「調查」，或直接點物件。' : '靠近發亮處按 E、空白鍵或 Enter，也可以直接點物件。'}</div><div><b>手記與設定</b><br>${IS_TOUCH ? '右上角按鈕開啟手記與設定。' : 'J 開手記，Esc 開設定。'}</div></div>
+    <h3>查案的方法</h3><ol class="notes">
+    <li><b>看。</b>房間裡發亮的東西都可以查看。第一次看到的，是任何人都看得到的那一面。</li>
+    <li><b>問。</b>房間裡的人會給你第一句話。有些人身上帶著驚嘆號，表示還有一句話等著你去問，而你問法不同，他講的也不同。</li>
+    <li><b>再看一次。</b>這是最重要的一步。同一樣東西，在你知道得更多以後會說出不同的話。值得再看的東西，牌子會從勾變成驚嘆號。</li>
+    <li><b>交代。</b>走到交代板前面，把你的判斷和支持它的證據一起交出去。只挑對選項不算過關，證據要撐得住那句話。</li>
+    </ol>
+    <h3>關於答錯</h3>
+    <p>答錯不扣分，也不會把你擋在外面。委託人會把問題再問一次，問得更具體一點。那句話通常就是線索。</p>
+    <p class="muted">每一個數字都出自案件所註明的那篇論文；人物、地點與病程是為教學而寫。結案以後才會看到論文出處，以及其他選項為什麼不成立。</p>`;
 }
-function openHelp() { openPanel(head('醫檢偵探局', '偵探手冊') + helpHTML() + `<div class="actions"><button class="btn primary" data-act="close">開始調查 →</button></div>`, { cls: 'narrow' }); }
+function openHelp() { openPanel(head('證據之廳', '查案的方法') + helpHTML() + `<div class="actions"><button class="btn primary" data-act="close">開始查案 →</button></div>`, { cls: 'narrow' }); }
 function openSettings(confirmReset = false) {
   const st = S.settings, voices = Voice.list();
   const tg = (id, on, label, sub) => `<div class="set-row"><span><b>${label}</b><small>${sub}</small></span><button class="btn small toggle ${on ? 'on' : ''}" data-act="${id}" aria-pressed="${on}">${on ? '開' : '關'}</button></div>`;
@@ -1760,11 +1792,11 @@ function renderPortraits(list) {
 function showTitle() {
   G.mode = 'title'; const t = $('#title'); t.hidden = false; document.body.className = '';
   const cont = S.started;
-  t.innerHTML = `<div class="title-copy"><div class="eyebrow">THE LABORATORY OF MYSTERIES</div><h1>醫檢偵探局<small>3D 調查版</small></h1>
-    <p class="tagline">每個檢體，<em>都有一個故事。</em></p><p class="lede">一場推理，三種醫檢任務。觀察、討論、查證，一起找出值得相信的答案。</p>
-    <div class="title-actions">${cont ? '<button class="btn primary" data-t="continue">繼續調查 →</button><button class="btn" data-t="new">開始新調查</button>' : '<button class="btn primary" data-t="new">開始調查 →</button>'}<button class="btn ghost" data-t="settings">設定</button></div>
+  t.innerHTML = `<div class="title-copy"><div class="eyebrow">THE HALLS OF EVIDENCE</div><h1>證據之廳<small>3D</small></h1>
+    <p class="tagline">同一個數字，<em>不一定在回答你的問題。</em></p><p class="lede">四個廳，門後各有一個人在等一句他自己答不出來的話。看、問、再看一次，然後把判斷和證據一起交出去。</p>
+    <div class="title-actions">${cont ? '<button class="btn primary" data-t="continue">繼續查案 →</button><button class="btn" data-t="new">重新開始</button>' : '<button class="btn primary" data-t="new">開始查案 →</button>'}<button class="btn ghost" data-t="settings">設定</button></div>
     <div id="title-confirm"></div>
-    <div class="title-meta"><span>3 個案件</span><span>每案約 12–15 分鐘</span><span>建議 3–5 人一組</span></div></div>
+    <div class="title-meta"><span>${Object.keys(QUESTS).length} 個案件</span><span>每案約 15–30 分鐘</span><span>建議 3–5 人一組</span></div></div>
     <div class="title-art"><img src="assets/guide.png" alt="偵探嚮導小晴" onerror="this.remove()"></div>
     <div class="title-foot"><span>臺北醫學大學 醫學檢驗暨生物技術學系</span><span>虛構故事與模擬結果供教學使用</span></div>`;
   setTimeout(() => { const b = t.querySelector('.btn.primary'); b && b.focus({ preventScroll: true }); }, 50);
@@ -1772,7 +1804,7 @@ function showTitle() {
 $('#title').addEventListener('click', e => {
   const b = e.target.closest('[data-t]'); if (!b) return; Sound.ensure(); Sound.sfx('click'); const act = b.dataset.t;
   if (act === 'continue') { $('#title').hidden = true; Sound.setMood('hub'); G.mode = 'play'; goFoyer(-1); }
-  else if (act === 'new') { if (S.started) { $('#title-confirm').innerHTML = '<div class="confirm-row">開始新調查會清除目前的名字、經驗值與勳章。<button class="btn small gold" data-t="wipe">確定重新開始</button><button class="btn small ghost" data-t="cancel">取消</button></div>'; return; } startCreate(); }
+  else if (act === 'new') { if (S.started) { $('#title-confirm').innerHTML = '<div class="confirm-row">重新開始會清除目前的名字、經驗值與勳章。<button class="btn small gold" data-t="wipe">確定重新開始</button><button class="btn small ghost" data-t="cancel">取消</button></div>'; return; } startCreate(); }
   else if (act === 'wipe') { const keep = S.settings; S = freshSave(keep); persist(); makePlayer(); startCreate(); }
   else if (act === 'cancel') $('#title-confirm').innerHTML = '';
   else if (act === 'settings') { $('#title').hidden = true; openSettings(); Panel.onClose = () => showTitle(); }
@@ -1856,10 +1888,10 @@ const HALL_CFG = h => ({ bg: 0x0a1d1f, fog: [0x0a1d1f, 24, 58], hemi: [0x9ec4c0,
 
 /* How a quest room is lit and floored. A quest names one of these in `room.shell`. */
 const SHELL = {
-  ward: { floor: 'tile', wall: 'panel', bg: 0x101d22, hemi: [0xbcd4dc, 0x241a12, 1.1], sun: [0xffe2bc, 1.3, [7, 16, 8]], exposure: 1.1 },
+  ward: { floor: 'clinic', wall: 'mint', bg: 0x101d22, hemi: [0xbcd4dc, 0x241a12, 1.1], sun: [0xffe2bc, 1.3, [7, 16, 8]], exposure: 1.1 },
   lab: { floor: 'resin', wall: 'clean', bg: 0x0d1a1c, hemi: [0xc6dde0, 0x1e1812, 1.15], sun: [0xfff0d8, 1.25, [5, 17, 9]], exposure: 1.08 },
-  clinic: { floor: 'tile', wall: 'tile', bg: 0x101c1e, hemi: [0xc0d6d4, 0x201a14, 1.08], sun: [0xffe8c4, 1.2, [8, 15, 7]], exposure: 1.06 },
-  study: { floor: 'parquet', wall: 'panel', bg: 0x14100c, hemi: [0xcbb595, 0x1a120a, 1.0], sun: [0xffd9a0, 1.3, [6, 15, 10]], exposure: 1.1 }
+  clinic: { floor: 'clinic', wall: 'rose', bg: 0x101c1e, hemi: [0xc0d6d4, 0x201a14, 1.08], sun: [0xffe8c4, 1.2, [8, 15, 7]], exposure: 1.06 },
+  study: { floor: 'parquet', wall: 'teal', bg: 0x14100c, hemi: [0xcbb595, 0x1a120a, 1.0], sun: [0xffd9a0, 1.3, [6, 15, 10]], exposure: 1.1 }
 };
 const LIGHTMOOD = { afternoon: skyDay, evening: skySunset, night: skyNight };
 
@@ -2185,8 +2217,8 @@ function buildFoyer() {
       c.fillStyle = '#f4ecd8'; c.font = `900 60px ${SERIF}`; c.fillText(H.name, 28, 86);
       c.fillStyle = H.css; c.font = `600 22px ${MONO}`; c.fillText(H.en, 30, 128);
       c.fillStyle = '#b9b2a2'; c.font = `500 26px ${FONT}`; c.textAlign = 'right'; c.fillText(H.sub, w - 28, 122);
-    }, { lit: true, glow: 1.1 });
-    plate.position.set(0, 2.52, 0.05); g.add(plate);
+    }, { glow: 1.0 });
+    plate.position.set(0, 2.46, 0.1); g.add(plate);
     L.wallify(g, side);
 
     const f = SIDE_F[side], dz = (side === 'N' ? -L.D / 2 : L.D / 2);
@@ -2219,7 +2251,7 @@ function buildFoyer() {
       g.fillStyle = '#b63a2c'; g.beginPath(); g.arc(x0 + 300, y0 + 22, 9, 0, 7); g.fill();
     });
   });
-  note.position.z = 0.06; bb.add(note); L.wallify(bb, 'W');
+  note.position.z = 0.075; bb.add(note); L.wallify(bb, 'W');
   L.addInter({ id: 'guidebook', kind: 'board', x: -L.W / 2 + 1.2, z: 0, r: 1.8, y: 2.8,
     hx: -L.W / 2 + 0.3, hz: 0, hw: 0.6, hh: 2.6, hd: 3.0, verb: '閱讀', label: () => '查案的方法', act: () => Game.openHelp() });
 
@@ -2234,7 +2266,7 @@ function buildFoyer() {
     g.strokeStyle = '#2f4a48'; g.lineWidth = 2;
     for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(32, 160 + i * 38); g.lineTo(w - 32, 160 + i * 38); g.stroke(); }
   }, { lit: true });
-  lp.position.z = 0.05; ledger.add(lp); L.wallify(ledger, 'E');
+  lp.position.z = 0.062; ledger.add(lp); L.wallify(ledger, 'E');
   L.ledgerLabel = Labels.add('lbl-tool', '', V3(L.W / 2 - 0.35, 2.62, 0), { scale: 9, min: 0.45, max: 1, range: 22 });
   L.addInter({ id: 'ledger', kind: 'board', x: L.W / 2 - 1.2, z: 0, r: 1.8, y: 2.8,
     hx: L.W / 2 - 0.3, hz: 0, hw: 0.6, hh: 2.6, hd: 2.8, verb: '查看', label: () => '結案登記簿', act: () => Game.openLedger() });
@@ -2274,8 +2306,8 @@ function buildHall(hi) {
       c.fillStyle = ready ? H.css : '#4a4a44'; c.font = `600 20px ${MONO}`;
       c.textAlign = 'right'; c.fillText(qid.toUpperCase(), w - 26, 118);
       if (ready && p.done) { c.fillStyle = '#8ddacb'; c.textAlign = 'left'; c.font = `700 24px ${FONT}`; c.fillText('已交代', 26, 118); }
-    }, { lit: true, glow: ready ? 1.1 : 1 });
-    plate.position.set(0, 2.36, 0.05); g.add(plate);
+    }, { glow: ready ? 1.0 : 0.55 });
+    plate.position.set(0, 2.3, 0.1); g.add(plate);
     L.wallify(g, 'N');
 
     const dz = -L.D / 2;
@@ -2306,7 +2338,7 @@ function buildHall(hi) {
     ['五扇門，五件沒有交代完的事。', '看過的東西，拿到新線索以後再看一次。',
       '回答之前，先把支持你的證據挑出來。'].forEach((t, i) => g.fillText('· ' + t, 30, 196 + i * 48));
   }, { lit: true });
-  hp.position.z = 0.06; bb.add(hp); L.wallify(bb, 'S');
+  hp.position.z = 0.075; bb.add(hp); L.wallify(bb, 'S');
   L.examineWall('S', -8.2, 3.0, 2.5, '廳前的說明牌', H.name + '。' + H.sub + '。每一扇門後面，有一個人在等你把話講清楚。');
 
   [-12.0, 12.0].forEach(x => { bookshelf(L, 'S', x * 0.52, 2.2, 2.6); });
@@ -2316,7 +2348,7 @@ function buildHall(hi) {
   exitDoor(L, '回到證據之廳');
   L.light(0xffd9a0, 8, 12, 0, 3.2, 0);
   dustMotes(L, 0xfff1d0, 160);
-  L.spawn = { x: 0, z: 4.6, h: Math.PI };
+  L.spawn = { x: 0, z: 2.8, h: Math.PI };
   mergeStatic(L.static); BUILD = null; return L;
 }
 
@@ -2381,8 +2413,8 @@ function buildQuest(qid) {
     g.fillStyle = '#8a857a'; g.font = `500 23px ${FONT}`; g.fillText('—— ' + Q.client.name, 30, h - 40);
     g.strokeStyle = '#ded7c4'; g.lineWidth = 2;
     for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(30, 200 + i * 42); g.lineTo(w - 30, 200 + i * 42); g.stroke(); }
-  }, { lit: true });
-  bp.position.z = 0.072; bg.add(bp); L.wallify(bg, 'N');
+  }, { glow: 0.95 });
+  bp.position.z = 0.09; bg.add(bp); L.wallify(bg, 'N');
   L.boardLabel = Labels.add('lbl-sign active', `<b>交代板</b><small>把你的判斷交給${esc(Q.client.name)}</small>`,
     V3(0, 2.72, bz), { scale: 10, min: 0.45, max: 1, range: 24 });
   L.addInter({ id: 'board', kind: 'board', x: 0, z: bz + 1.3, r: 1.7, y: 2.6,
@@ -2403,7 +2435,7 @@ function buildQuest(qid) {
   exitDoor(L, '離開這個房間');
   L.light(0xffe3b8, 8, 11, 0, 3.0, 0);
   dustMotes(L, 0xfff1d0, 140);
-  L.spawn = { x: 0, z: 4.4, h: Math.PI };
+  L.spawn = { x: 0, z: 3.4, h: Math.PI };
   mergeStatic(L.static); BUILD = null; return L;
 }
 
@@ -2558,7 +2590,10 @@ function boardPanel(B) {
     pick: d => { pick = +d.i; note = ''; draw(); },
     tog: d => {
       const c = d.c;
-      sel = sel.includes(c) ? sel.filter(x => x !== c) : sel.length < B.enough ? [...sel, c] : sel;
+      // at the limit, a new card takes the place of the one chosen first, so a
+      // click is never silently ignored
+      sel = sel.includes(c) ? sel.filter(x => x !== c)
+        : sel.length < B.enough ? [...sel, c] : [...sel.slice(1), c];
       note = ''; draw();
     },
     hand: () => {
@@ -2577,6 +2612,12 @@ function boardPanel(B) {
         draw(); return;
       }
       p.boards[B.id] = { pick: o.id, cited: [...sel], tries: p.tries }; persist(); Sound.sfx('good');
+        if (!S.awarded[Q.id + ':' + B.id]) {
+          S.awarded[Q.id + ':' + B.id] = true;
+          // 60 for the verdict, up to 20 more for reaching it without wrong turns
+          S.xp += 60 + Math.max(0, 20 - p.tries * 4);
+          persist(); updateHUD();
+        }
       closePanel();
       const c = Q.cast.find(x => x.role === '委託人') || Q.cast[0];
       say([{ who: c.id, text: '「' + B.reply + '」' }]).then(() => {
@@ -2600,8 +2641,9 @@ function showPaper(Q, p) {
     return `<div class="said"><span class="label">${esc(B.ask)}</span>
       <p>${esc(right.text)}</p>
       <small>${r.cited.map(c => esc(Q.clues[c].name)).join('　·　')}</small>
-      <ul class="whys"><li><b>為什麼成立</b>${esc(right.why)}</li>` +
-      B.options.filter(o => !o.ok).map(o => `<li><b>為什麼不是這個</b>${esc(o.why)}</li>`).join('') +
+      <ul class="whys"><li class="ok"><b>為什麼這樣說得通</b>${esc(right.why)}</li>` +
+      B.options.filter(o => !o.ok).map(o =>
+        `<li><b>「${esc(o.text)}」為什麼不行</b>${esc(o.why)}</li>`).join('') +
       '</ul></div>';
   }).join('');
   const pp = Q.paper;
@@ -2665,7 +2707,7 @@ async function goFoyer(fromHall = -1) {
       const x = (fromHall % 2 ? 1 : -1) * 6.2, s = fromHall < 2 ? -1 : 1;
       G.player.place(x, s * (L.D / 2 - 2.6), s < 0 ? 0 : Math.PI);
     } else G.player.place(L.spawn.x, L.spawn.z, L.spawn.h);
-    placeGuideNear(L); Cam.tYaw = 0; Cam.tPitch = 0.9; Cam.tDist = baseDist();
+    placeGuideNear(L); Cam.tYaw = 0; Cam.tPitch = 0.52; Cam.tDist = baseDist(); snapCamera();
   });
   document.body.className = ''; G.mode = 'play'; updateHUD();
   if (!S.introSeen) { S.introSeen = true; persist(); await foyerIntro(); }
@@ -2687,9 +2729,9 @@ async function enterHall(i) {
   Sound.sfx('door'); G.quest = null;
   await switchLevel(() => buildHall(i), 'hall', L => {
     addGuideInter(L); G.player.place(L.spawn.x, L.spawn.z, L.spawn.h);
-    placeGuideNear(L); Cam.tYaw = 0; Cam.tPitch = 0.9; Cam.tDist = baseDist();
+    placeGuideNear(L); Cam.tYaw = 0; Cam.tPitch = 0.52; Cam.tDist = baseDist(); snapCamera();
   });
-  G.hall = i; document.body.className = 'hall-' + i; G.mode = 'play'; updateHUD();
+  G.hall = i; document.body.className = 'in-hall in-hall-' + i; G.mode = 'play'; updateHUD();
   const H = HALLS[i], n = H.doors.filter(q => QUESTS[q]).length;
   toast(n ? `${H.name}　${H.sub}` : `${H.name}　這個廳還在整理`, n ? 'good' : '');
 }
@@ -2718,9 +2760,9 @@ async function enterQuest(qid) {
   await switchLevel(() => buildQuest(qid), 'quest', L => {
     G.player.place(L.spawn.x, L.spawn.z, L.spawn.h);
     placeGuideNear(L); addGuideInter(L);
-    Cam.tYaw = 0; Cam.tPitch = 0.9; Cam.tDist = baseDist();
+    Cam.tYaw = 0; Cam.tPitch = 0.52; Cam.tDist = baseDist(); snapCamera();
   });
-  G.quest = qid; document.body.className = 'quest'; G.mode = 'play';
+  G.quest = qid; document.body.className = 'in-room'; G.mode = 'play';
   refreshMarks();
   if (!p.seen) {
     p.seen = true; persist();

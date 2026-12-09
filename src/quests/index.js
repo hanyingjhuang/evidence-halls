@@ -12,7 +12,7 @@ export const HALLS = [
     accent: 0xf0b3aa, css: '#f0b3aa', floor: 'parquet', wall: 'panel',
     doors: ['t01', 't02', 't03', 't04', 't05'] },
   { id: 3, name: '抗藥廳', en: 'RESISTANCE', sub: '有效的藥為什麼失效',
-    accent: 0xeed49a, css: '#eed49a', floor: 'tile', wall: 'tile',
+    accent: 0xeed49a, css: '#eed49a', floor: 'clinic', wall: 'rose',
     doors: ['m06', 'm07', 'm08', 'm09', 'm10'] },
   { id: 4, name: '工程廳', en: 'ENGINEERING', sub: '把認得癌細胞的能力裝回去',
     accent: 0x9fe0c1, css: '#9fe0c1', floor: 'resin', wall: 'clean',
