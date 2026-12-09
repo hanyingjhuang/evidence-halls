@@ -27,23 +27,25 @@ export default {
     k_both:     { family: 'kind',  text: '兩件事同時發生：失去原本的反應，又獲得一個方向相反的新反應' },
     k_loss:     { family: 'kind',  text: '純粹是壞掉，就是功能喪失' },
     k_normal:   { family: 'kind',  text: '酵素活性其實沒有改變' },
-    k_dominant: { family: 'kind',  text: '突變的那一份會把正常那一份也壓住，等於兩份都壞了' },
+    k_dominant: { family: 'kind',  text: '留著的那一份正常基因會把突變那一份的新活性壓下去，所以只帶一份突變不會有影響' },
 
     w_r:        { family: 'which', text: 'R(−) 那一個；衍生化之後兩個峰分得開，產物和 R(−) 標準品同時出來' },
     w_s:        { family: 'which', text: 'S(+) 那一個' },
     w_bothiso:  { family: 'which', text: '兩種鏡像都做' },
     w_cant:     { family: 'which', text: '質譜分不出鏡像，這個問題沒辦法回答' },
 
-    t_2hg:      { family: 'cell',  text: '唯一明顯改變的是 2HG；αKG 和其他 TCA 代謝物都沒有顯著差別，而且每一顆帶突變的腫瘤都升高' },
+    t_2hg:      { family: 'cell',  text: '真的腫瘤裡也有：每一顆帶突變的腫瘤的 2HG 都升高，而 αKG 和其他 TCA 代謝物沒有顯著差別；換一株細胞也成立，而且東西會分泌到細胞外' },
     t_akg:      { family: 'cell',  text: 'αKG 明顯下降，這才是關鍵的改變' },
-    t_tca:      { family: 'cell',  text: '整個 TCA 循環都被打亂了' },
+    t_cellline: { family: 'cell',  text: '這只是 U87MG 那一株細胞的特性' },
+    t_inside:   { family: 'cell',  text: '2HG 只留在細胞裡，不會跑到細胞外' },
     t_some:     { family: 'cell',  text: '只有一部分帶突變的腫瘤會升高' }
   },
   families: {
     kind:  { truth: 'k_both', ask: '這個突變到底是壞掉，還是多出了新功能？' },
     which: { truth: 'w_r',    ask: '新做出來的是哪一個鏡像異構物？',
              sole: '要分開鏡像只有一條路：先衍生化，再用逆相層析把兩個峰拉開，然後拿標準品比位置。質譜本身的質量數對兩個鏡像完全一樣，所以這一題的證據鏈就是那一次分離。' },
-    cell:  { truth: 't_2hg',  ask: '在細胞和腫瘤裡，真正改變的是什麼？' }
+    cell:  { truth: 't_2hg',  ask: '這個產物只在實驗室的細胞裡，還是真的腫瘤裡也有？',
+             sole: '三個對手各只有一份證據能擋掉：換一株細胞要看 LN-18、會不會分泌要看培養液、腫瘤是不是每一顆都升高要看那 12 對 10 的檢體系列。這篇論文沒有第二個獨立的序列。' }
   },
 
   samples: [
@@ -99,13 +101,13 @@ export default {
       where: 'Results — Mutant IDH1 directly converts αKG to 2HG' },
 
     { sample: 's_lysate', assay: 'a_nadph', arm: 'c_both',
-      shows: '裂解液裡：表現 R132H 完全測不到從異檸檬酸來的 NADPH 生成，野生型的量則隨表現量增加。反過來測 αKG 造成的 NADPH 消耗，野生型看不到，R132H 有；而且把野生型和突變型一起表現並沒有壓住這個消耗，反而還促進了它。',
+      shows: '裂解液裡：表現 R132H 完全測不到從異檸檬酸來的 NADPH 生成，野生型的量則隨表現量增加——而且兩者一起表現時，野生型造出 NADPH 的能力還會被突變型稍微拉低。反過來測 αKG 造成的 NADPH 消耗，野生型看不到，R132H 有；把野生型放在旁邊並沒有壓住這個消耗，反而還促進了它。作者的解讀是：如果兩個次單元組成一個雙體，野生型那一邊就地做出的 αKG 和 NADPH 正好給突變型那一邊當原料用。',
       rules: ['k_loss', 'k_dominant'], supports: ['k_both'],
       where: 'Results — Mutant IDH1 directly converts αKG to 2HG' },
 
     { sample: 's_u87', assay: 'a_scan', arm: 'c_wt',
       shows: '不預設找什麼，掃了大約 850 個離子。表現野生型的細胞和親代細胞沒有顯著差別；大多數離子在野生型和 R132H 之間也差不多，六種典型的 TCA 代謝物（檸檬酸、異檸檬酸、αKG、琥珀酸、延胡索酸、蘋果酸）全都 P 大於 0.05。只有三個離子在 R132H 細胞裡明顯增加，每一個都 P 小於 0.001；其中一個的質量和 2HG 完全對上（理論 147.0299，實測 147.0299）。',
-      rules: ['k_normal', 't_akg', 't_tca'], supports: ['t_2hg'],
+      rules: ['k_normal', 't_akg'], supports: ['t_2hg'],
       where: 'Results — Metabolite profiling identifies elevated 2HG levels' },
 
     /* ── 哪一個鏡像 ── */
@@ -121,13 +123,8 @@ export default {
 
     /* ── 細胞和腫瘤裡真正改變了什麼 ── */
     { sample: 's_tumors', assay: 'a_targeted', arm: 'c_wt',
-      shows: '12 顆帶 R132 突變的腫瘤，平均 αKG 比 10 顆野生型腫瘤稍低，但沒有統計意義，而且兩組的 αKG 都散佈在一個範圍裡。其他近端的 TCA 代謝物也一樣，兩組之間都看不出顯著差別。',
-      rules: ['t_akg', 't_tca'], supports: ['t_2hg'],
-      where: 'Results — 2HG levels are elevated in human glioma samples；Figure 5' },
-
-    { sample: 's_tumors', assay: 'a_scan', arm: 'c_wt',
-      shows: '帶 R132 突變的腫瘤，每一顆的 2HG 都升高：每公克腫瘤 5 到 35 微莫耳。野生型腫瘤低一百倍以上。差異的 P 小於 0.0001。',
-      rules: ['t_some'], supports: ['t_2hg'],
+      shows: '12 顆帶 R132 突變的腫瘤對 10 顆野生型腫瘤。αKG 的平均值突變組稍低，但沒有統計意義，而且兩組的 αKG 都散佈在一個範圍裡；其他近端的 TCA 代謝物也一樣看不出顯著差別。2HG 則是每一顆帶突變的腫瘤都升高——每公克腫瘤 5 到 35 微莫耳，野生型低一百倍以上，P 小於 0.0001。',
+      rules: ['t_akg', 't_some'], supports: ['t_2hg'],
       where: 'Results — 2HG levels are elevated in human glioma samples；Figure 5' },
 
     /* ── 做得出來，可是分不開東西 ── */
@@ -139,14 +136,12 @@ export default {
 
     { sample: 's_medium', assay: 'a_targeted', arm: 'c_wt',
       shows: '2HG 不只留在細胞裡：表現 R132H 的細胞，培養液裡的 2HG 很快累積起來。野生型細胞和裝了野生型 IDH1 的細胞，培養液裡測不到可觀的量。',
-      rules: [], supports: ['t_2hg'],
-      why: '東西會漏到培養液裡，是一個很有用的線索，但它不回答這三個問題裡的任何一個。',
+      rules: ['t_inside'], supports: ['t_2hg'],
       where: 'Results — Metabolite profiling identifies elevated 2HG levels；Figure 1d' },
 
     { sample: 's_ln18', assay: 'a_scan', arm: 'c_wt',
       shows: '換成另一株 LN-18 膠質瘤細胞，結果一樣：表現 R132H 之後，代謝物裡最主要的差別還是 2HG 升高。',
-      rules: [], supports: ['t_2hg'],
-      why: '換一株細胞還成立，說明這不是某一株細胞的怪癖。重要，可是不分開你手上的講法。',
+      rules: ['t_cellline'], supports: ['t_2hg'],
       where: 'Results — Metabolite profiling identifies elevated 2HG levels' },
 
     { sample: 's_label', assay: 'a_flux', arm: 'c_none',
@@ -295,7 +290,7 @@ export default {
           { id: 'A', text: '同時失去原本的反應，又獲得一個方向相反的新反應' },
           { id: 'B', text: '純粹是壞掉，功能喪失' },
           { id: 'C', text: '酵素活性其實沒有改變' },
-          { id: 'D', text: '突變那一份把正常那一份也壓住了' }
+          { id: 'D', text: '正常那一份會把突變的新活性壓下去，所以單帶一份不會有影響' }
         ] },
       { id: 'which', family: 'which', label: '新做出來的是哪一個鏡像',
         options: [
@@ -304,18 +299,19 @@ export default {
           { id: 'C', text: '兩種都做' },
           { id: 'D', text: '質譜分不出來，沒辦法回答' }
         ] },
-      { id: 'cell', family: 'cell', label: '細胞和腫瘤裡改變的是什麼',
+      { id: 'cell', family: 'cell', label: '這個產物只在細胞裡，還是腫瘤裡也有',
         options: [
-          { id: 'A', text: '只有 2HG 明顯改變，而且每一顆帶突變的腫瘤都升高' },
-          { id: 'B', text: 'αKG 明顯下降' },
-          { id: 'C', text: '整個 TCA 循環都被打亂' },
-          { id: 'D', text: '只有一部分帶突變的腫瘤會升高' }
+          { id: 'A', text: '真的腫瘤裡也有，每一顆帶突變的都升高；換一株細胞也成立，而且會分泌到細胞外' },
+          { id: 'B', text: 'αKG 明顯下降才是關鍵' },
+          { id: 'C', text: '這只是 U87MG 那一株的特性' },
+          { id: 'D', text: '只有一部分帶突變的腫瘤會升高' },
+          { id: 'E', text: '只留在細胞裡，不會跑到細胞外' }
         ] }
     ],
     reply: {
       kind: '少了一個方向，多了一個反方向。兩軌一起推，總量看不出來——我就說要分開聽。',
       which: '和標準品同時出來，那才算認出來。我教新人就是教這個。',
-      cell: '只有一個峰真的變了，其他的都還在原來的位置。那個峰就是答案。'
+      cell: '不只在你們的培養皿裡——真的腫瘤裡也有，而且還會漏出來。這我聽得懂。'
     }
   },
 

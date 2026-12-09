@@ -107,7 +107,7 @@ const NAMEY = new RegExp([
   '介白素[-\u2212\uFF0D]?\\d+', '白細胞介素[-\u2212\uFF0D]?\\d+', 'CCL\\d+', 'CXCL\\d+',
   // metabolites, residues and genes whose names carry a figure
   '[RS]\\s*\\([\u2212+\\-]\\)\\s*-?\\d*HG', '\\d+HG', '\u03b1KG', 'NADPH?', 'IDH\\d',
-  'MGMT', '\\d+-\u7f9f\u57fa\u620a\u4e8c\u9178', '\u78b3-\\d+', '\\b[A-Z]\\d+\u2032',
+  'MGMT', 'U87MG', 'LN-?18', '\\b[A-Z]{2,4}-\\d+\\b', '\\d+-\u7f9f\u57fa\u620a\u4e8c\u9178', '\u78b3-\\d+', '\\b[A-Z]\\d+\u2032',
   'Ig[A-Z]', 'r²', '第[一二三四]'
 ].join('|'), 'g');
 const hasDigit = s => /[0-9０-９]/.test(String(s || '').replace(NAMEY, ''));

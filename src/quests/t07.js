@@ -40,9 +40,11 @@ export default {
     x_final:  { family: 'relapse', text: '原因已經確定了' }
   },
   families: {
-    route:   { truth: 'r_route', ask: '為什麼第一種給法不夠，第二種就夠了？' },
+    route:   { truth: 'r_route', ask: '為什麼第一種給法不夠，第二種就夠了？',
+               sole: '這是一位病人、兩種給法先後施打。三個對手各只有一次觀察能擋掉：局部有效要看腔內那一段、劑量要看累計量、其他治療要看腦室那一段。沒有第二個獨立的序列可以換一條路走。' },
     safety:  { truth: 's_mild',  ask: '把細胞打進腦子裡，安全嗎？' },
-    relapse: { truth: 'x_down',  ask: '最後還是復發了——復發的是什麼？' }
+    relapse: { truth: 'x_down',  ask: '最後還是復發了——復發的是什麼？',
+               sole: '復發只發生一次，所以位置、細胞還在不在、原因查到哪裡，各只有一份證據。' }
   },
 
   samples: [
@@ -93,12 +95,12 @@ export default {
   runs: [
     /* ── 兩條路 ── */
     { sample: 's_distant', assay: 'a_mri', arm: 'c_site',
-      shows: '前六次打進腫瘤腔的期間：打藥那一點（第 1 顆）術後維持穩定超過 45 天，沒有惡化。同一時期，沒有切掉的第 4、5 顆繼續長大，第 2、3 顆原處附近又新長出第 6、7 顆，脊椎也出現新的轉移——一顆直徑 18 毫米，另外幾顆 4 毫米以下，病人開始腳麻。',
+      shows: '前六次打進腫瘤腔的期間：打藥那一點（第 1 顆）術後維持穩定超過 45 天，沒有惡化。同一時期，其他病灶繼續惡化：沒有切掉的第 4、5 顆長大，第 2、3 顆切除處旁邊新長出第 6、7 顆——作者特別指出這兩顆雖然緊鄰切除處，卻離注射的位置很遠。脊椎也出現新的轉移——一顆直徑 18 毫米，另外幾顆 4 毫米以下，病人開始腳麻。',
       rules: ['r_local'], supports: ['r_route'],
       where: 'Results — Clinical Response' },
 
     { sample: 's_sched', assay: 'a_chart', arm: 'c_route',
-      shows: '兩條路給的最高劑量都是 10×10⁶ 個帶受體的 T 細胞。腔內那一段的排程是第一次 2×10⁶，之後五次各 10×10⁶；腦室那十次也是同一個上限。劑量上限沒有改。',
+      shows: '腔內那六次的排程是第一次 2×10⁶，之後五次各 10×10⁶，累計 52×10⁶ 個帶受體的 T 細胞。腦室那一段的上限也是 10×10⁶，而遠處和脊椎病灶明顯縮小是在第三次腦室注射之後（第 133 天），也就是累計 30×10⁶——比腔內那一段打完的總量還少。',
       rules: ['r_dose'], supports: ['r_route'],
       where: 'Results — Safety and Adverse-Event Profile；Case Report' },
 
@@ -108,8 +110,8 @@ export default {
       where: 'Results — Clinical Response' },
 
     { sample: 's_distant', assay: 'a_mri', arm: 'c_new',
-      shows: '第十六個療程之後（第一次治療起算第 228 天）疾病復發，位置是四個全新的地方，和第 1 到 7 顆以及脊椎那些病灶都不相連。原本那些病灶一顆都沒有再長回來——包括當初打藥的那個腔。',
-      rules: ['x_same', 'r_local'], supports: ['x_down'],
+      shows: '第十六個療程之後（第一次治療起算第 228 天）疾病復發，位置是四個全新的地方，和第 1 到 7 顆以及脊椎那些病灶都不相連。',
+      rules: ['x_same'], supports: ['x_down'],
       where: 'Results — Clinical Response' },
 
     /* ── 打進腦子裡安不安全 ── */
@@ -129,19 +131,20 @@ export default {
       where: 'Results — Clinical Response；Discussion' },
 
     { sample: 's_csf', assay: 'a_cytokine', arm: 'c_prepost',
-      shows: '每一次腦室注射之後，腦脊髓液裡的細胞激素都明顯上升；三十種裡有十一種發炎性細胞激素至少在一次注射後比基礎值高出十倍以上。這些上升的時間和那些第一、二級的發燒、疲倦、肌痛對得上。',
+      shows: '每一次腦室注射之後，腦脊髓液裡的細胞激素都明顯上升；三十種裡有十一種發炎性細胞激素至少在一次注射後比基礎值高出十倍以上。作者寫明這些細胞激素的變化並沒有影響病人的神經功能或整體狀況。',
       rules: ['s_none'], supports: ['s_mild'],
       where: 'Results — CAR T-Cell Persistence and CNS Inflammatory Response' },
 
     /* ── 復發的是什麼 ── */
     { sample: 's_csf', assay: 'a_flow', arm: 'c_cycle',
-      shows: '腦室給藥那幾個療程裡，每一個檢驗的時間點都驗得到帶受體的 T 細胞。它們在腦脊髓液裡至少留了七天——第九個療程注射前（第 0 天）還佔 CD3 細胞的 9.4%。',
+      shows: '腦室給藥那幾個療程裡，每一個檢驗的時間點都驗得到帶受體的 T 細胞。它們在腦脊髓液裡至少留了七天——第九個療程注射前（第 0 天）還佔 CD3 細胞的 9.4%。不過作者也寫明，到後面幾個療程、以及在七天的療程之內，細胞的累積和擴增都是有限的。',
       rules: ['x_noT'], supports: ['x_down'],
       where: 'Results — CAR T-Cell Persistence and CNS Inflammatory Response' },
 
     { sample: 's_csf', assay: 'a_count', arm: 'c_prepost',
-      shows: '每一次腦室注射後的第一或第二天，腦脊髓液裡每立方毫米的免疫細胞總數比注射前平均增加 7.0 倍（標準差 3.6），然後在七天的療程裡降回去。',
-      rules: ['x_noT'], supports: ['x_down'],
+      shows: '每一次腦室注射後的第一或第二天，腦脊髓液裡每立方毫米的免疫細胞總數比注射前平均增加 7.0 倍（標準差 3.6），然後在七天的療程裡降回去。這一管算的是免疫細胞總數，沒有分出哪些是打進去的、哪些是病人自己的。',
+      rules: [], supports: [],
+      why: '細胞總數上升說明注射確實引起了反應，可是它算的是所有免疫細胞。要證明打進去的細胞留在液體裡，得用流式把帶受體的那一群標出來。',
       where: 'Results — CAR T-Cell Persistence and CNS Inflammatory Response' },
 
     { sample: 's_relapse', assay: 'a_ihc', arm: 'c_new',
