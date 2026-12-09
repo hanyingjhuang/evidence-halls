@@ -3,6 +3,8 @@
    (tools/gate.js) checks each quest before it is allowed in here. */
 
 import t01 from './t01.js';
+import t03 from './t03.js';
+import t04 from './t04.js';
 
 export const HALLS = [
   { id: 1, name: '機制廳', en: 'MECHANISM', sub: '病灶裡發生了什麼事',
@@ -30,6 +32,6 @@ export const PLANNED = {
   t09: '麵包坊裡最大的一盤', t10: '夜市旋轉木馬的紅鈕'
 };
 
-const LIST = [t01];
+const LIST = [t01, t03, t04];
 export const QUESTS = Object.fromEntries(LIST.map(q => [q.id, q]));
 export default QUESTS;
