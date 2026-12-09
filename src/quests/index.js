@@ -4,6 +4,7 @@
 
 import m01 from './m01.js';
 import m03 from './m03.js';
+import m05 from './m05.js';
 import t01 from './t01.js';
 import t02 from './t02.js';
 import t03 from './t03.js';
@@ -31,7 +32,7 @@ export const HALLS = [
 /* Titles for doors whose quest is not written yet, so a hall still reads as a hall. */
 export const PLANNED = {
   m01: '總機室自己接通的線', m02: '相簿裡的第三顆痣', m03: '河岸錄音室的雙峰',
-  m04: '被裁掉的半行字', m05: '兩把長得一樣的鑰匙', m06: '氧氣正常的警報',
+  m04: '被裁掉的半行字', m05: '兩種補法的裁縫店', m06: '氧氣正常的警報',
   m07: '修錶匠又走快的鐘', m08: '手術前的空白日曆', m09: '一直亮著的招牌',
   m10: '畢業紀念冊裡的淡影', t01: '消失的藍色隊徽', t02: '沒有上車的乘客',
   t03: '市場磅秤的零刻度', t04: '只剩完賽者的照片', t05: '港邊剩下的一盞燈',
@@ -39,6 +40,6 @@ export const PLANNED = {
   t09: '麵包坊裡最大的一盤', t10: '夜市旋轉木馬的紅鈕'
 };
 
-const LIST = [m01, m03, t01, t02, t03, t04, t05, t06, t07, t10];
+const LIST = [m01, m03, m05, t01, t02, t03, t04, t05, t06, t07, t10];
 export const QUESTS = Object.fromEntries(LIST.map(q => [q.id, q]));
 export default QUESTS;

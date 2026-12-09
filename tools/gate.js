@@ -109,7 +109,7 @@ const NAMEY = new RegExp([
   '[RS]\\s*\\([\u2212+\\-]\\)\\s*-?\\d*HG', '\\d+HG', '\u03b1KG', 'NADPH?', 'IDH\\d',
   'MGMT', 'U87MG', 'LN-?18', '\\b[A-Z]{2,4}-\\d+\\b',
   // drug codes, cell lines and residue positions
-  '\\b[A-Z]{2,5}\\d{3,5}\\b', '\\b[A-Z]\\d{2,4}\\b', 'CDC25[A-C]', 'MEK-?DD', 'HSP-?\\d+',
+  '\\b[A-Z]{2,5}\\d{1,5}[A-Za-z]?\\b', '\\b[A-Z]\\d{2,4}\\b', 'G[0-2](?:/M)?', 'CDC25[A-C]', 'MEK-?DD', 'HSP-?\\d+',
   'WiDr', 'SK-MEL-\\d+', 'COLO-?\\d+', 'OXCO-\\d+', 'HTC-C\\d+', '\\b\\d{4}C\\b',
   '[Tt](?:hr|yr)\\s?\\d+', '\u919b\u80fa\u9178\\s?\\d+', '\u8607\u80fa\u9178\\s?\\d+', '\\d+-\u7f9f\u57fa\u620a\u4e8c\u9178', '\u78b3-\\d+', '\\b[A-Z]\\d+\u2032',
   'Ig[A-Z]', 'r²', '第[一二三四]'
