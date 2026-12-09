@@ -20,7 +20,7 @@ const warns = [];
 const fail = (q, m) => fails.push(`${q}: ${m}`);
 const warn = (q, m) => warns.push(`${q}: ${m}`);
 // CD19, IgG, r² and the like name a thing; they are not reported numbers
-const NAMEY = /CD\d+|Ig[A-Z]|r²|第[一二三四]/g;
+const NAMEY = /\b(?:CD|GD|IL|TNF|IFN|PD|HLA|BCMA|MYCN|CAR|iC|EML|ALK|BRAF|KIT|VHL|HIF|PARP|BRCA|ABL|BCR)[-\s]?\d+[A-Za-z]*|Ig[A-Z]|r²|第[一二三四]/gi;
 const hasDigit = s => /[0-9０-９]/.test(String(s || '').replace(NAMEY, ''));
 const key = r => `${r.sample}|${r.assay}|${r.arm}`;
 
@@ -140,6 +140,8 @@ for (const [id, Q] of Object.entries(QUESTS)) {
   else {
     if (cost > Q.budget.credits) fail(id, `最省的走法要 ${cost} 點，額度只有 ${Q.budget.credits} 點`);
     if (cost < Q.budget.credits * 0.5) warn(id, `最省的走法只花 ${cost} 點，額度 ${Q.budget.credits} 點，太寬鬆`);
+    // a student who thinks well should survive one wrong turn without going back to the supervisor
+    if (cost > Q.budget.credits * 0.88) fail(id, `最省的走法要 ${cost} 點，額度只有 ${Q.budget.credits} 點，錯一次就得追加`);
     if (space < runs.length * 20) fail(id, `組合只有 ${space} 種，相對於 ${runs.length} 次必要實驗太少，學生可以硬試`);
   }
 
