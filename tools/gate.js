@@ -1,175 +1,211 @@
-/* The gate every quest passes before it is allowed into a hall.
-   Run: node tools/gate.js [questId]
+#!/usr/bin/env node
+/* The gate. It reads each quest the way a student would have to reason about it
+   and refuses the ones that do not hold up.
 
-   It walks the room the way a player would and checks that the puzzle holds:
-   nothing unreachable, nothing that only one order of looking can find, no
-   clue that carries no weight, and no way to pass by guessing. */
-import { readdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+   A quest passes only if the puzzle can actually be solved by elimination: every
+   wrong answer is contradicted by some result the student can obtain, the right
+   answer is positively supported, there are at least two independent routes to
+   each verdict, the cheapest honest route fits the budget, and the space of
+   possible experiments is far larger than the budget, so the puzzle cannot be
+   brute-forced. It also insists that a good share of the obtainable results
+   settle nothing — a design where every experiment pays off teaches the opposite
+   of what doing research is like.
 
-const QDIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'quests');
-let bad = 0;
-const soft = [], rows = [];
-const fail = (q, m) => { bad++; console.log(`  FAIL  ${q}  ${m}`); };
+   Run: node tools/gate.js            */
 
-/* ── the room, walked ────────────────────────────────────────────────────── */
-const met = (need, held) => !need || held.has(need);
+import { QUESTS, HALLS, PLANNED } from '../src/quests/index.js';
 
-/* Looking at a thing a second time needs two conditions: it has been looked at
-   once, and the investigator now holds what the second reading turns on. */
-function steps(Q, held, looked) {
-  const out = [];
+const fails = [];
+const warns = [];
+const fail = (q, m) => fails.push(`${q}: ${m}`);
+const warn = (q, m) => warns.push(`${q}: ${m}`);
+// CD19, IgG, r² and the like name a thing; they are not reported numbers
+const NAMEY = /CD\d+|Ig[A-Z]|r²|第[一二三四]/g;
+const hasDigit = s => /[0-9０-９]/.test(String(s || '').replace(NAMEY, ''));
+const key = r => `${r.sample}|${r.assay}|${r.arm}`;
+
+/* every minimal set of runs that rules out all of `rivals`, plus at least one
+   run that positively supports the truth */
+function routes(Q, fam, famId) {
+  const rivals = Object.keys(Q.hypotheses).filter(h => Q.hypotheses[h].family === famId && h !== fam.truth);
+  const useful = Q.runs.filter(r => r.rules.some(x => rivals.includes(x)));
+  const found = [];
+  const walk = (left, chosen, from) => {
+    if (!left.length) { found.push([...chosen]); return; }
+    for (let i = from; i < useful.length; i++) {
+      const r = useful[i];
+      if (!r.rules.some(x => left.includes(x))) continue;
+      walk(left.filter(x => !r.rules.includes(x)), [...chosen, r], i + 1);
+    }
+  };
+  walk(rivals, [], 0);
+  // keep only the minimal ones
+  const sets = found.map(s => new Set(s.map(key)));
+  const minimal = found.filter((s, i) =>
+    !sets.some((o, j) => j !== i && o.size < sets[i].size && [...o].every(k => sets[i].has(k))));
+  const seen = new Set();
+  return { rivals, minimal: minimal.filter(s => { const k = s.map(key).sort().join('/'); return seen.has(k) ? false : seen.add(k); }) };
+}
+
+/* what the cheapest honest playthrough costs: every sample bought once, every
+   assay run as often as the route needs, plus the questions that unlock them */
+function cheapest(Q) {
+  const sCost = Object.fromEntries(Q.samples.map(s => [s.id, s.cost]));
+  const aCost = Object.fromEntries(Q.assays.map(a => [a.id, a.cost]));
+  const gatedBy = {};
+  for (const c of Q.cast) for (const a of c.asks || [])
+    for (const kind of ['samples', 'assays']) for (const id of (a.opens || {})[kind] || [])
+      if (gatedBy[id] === undefined || a.cost < gatedBy[id]) gatedBy[id] = a.cost;
+  // items unlock for free, so anything an item opens costs nothing to reach
+  for (const it of Q.items) for (const kind of ['samples', 'assays'])
+    for (const id of (it.opens || {})[kind] || []) gatedBy[id] = 0;
+
+  let best = Infinity, bestPick = null;
+  const fams = Object.keys(Q.families);
+  const pick = (i, chosen) => {
+    if (i === fams.length) {
+      const runs = chosen.flat();
+      const samples = new Set(runs.map(r => r.sample)), assays = new Set(runs.map(r => r.assay));
+      let c = 0;
+      for (const s of samples) c += (sCost[s] || 0) + (gatedBy[s] || 0);
+      for (const a of assays) c += (gatedBy[a] || 0);
+      for (const r of runs) c += aCost[r.assay] || 0;
+      if (c < best) { best = c; bestPick = runs; }
+      return;
+    }
+    const { minimal } = routes(Q, Q.families[fams[i]], fams[i]);
+    for (const m of minimal) {
+      // the route must also carry positive support for the truth
+      const truth = Q.families[fams[i]].truth;
+      const sup = Q.runs.filter(r => (r.supports || []).includes(truth));
+      if (m.some(r => (r.supports || []).includes(truth))) pick(i + 1, [...chosen, m]);
+      else for (const s of sup) pick(i + 1, [...chosen, [...m, s]]);
+    }
+  };
+  pick(0, []);
+  return { cost: best, runs: bestPick };
+}
+
+for (const [id, Q] of Object.entries(QUESTS)) {
+  const ids = new Set();
+  const dup = (set, v, what) => { if (set.has(v)) fail(id, `${what} id 重複：${v}`); set.add(v); };
+
+  /* ── the parts exist and refer to each other correctly ── */
+  const sIds = new Set(Q.samples.map(s => s.id)), aIds = new Set(Q.assays.map(a => a.id));
+  const cIds = new Set(Q.arms.map(c => c.id)), hIds = new Set(Object.keys(Q.hypotheses));
+  Q.samples.forEach(s => dup(ids, 'S' + s.id, '檢體'));
+  Q.assays.forEach(a => dup(ids, 'A' + a.id, '方法'));
+  if (!Q.items.length) fail(id, '房間裡沒有東西可看');
+
+  for (const h of Object.keys(Q.hypotheses))
+    if (!Q.families[Q.hypotheses[h].family]) fail(id, `可能 ${h} 的 family 不存在`);
+  for (const [f, fam] of Object.entries(Q.families)) {
+    if (!hIds.has(fam.truth)) fail(id, `${f} 的 truth 不是一個可能`);
+    const members = Object.keys(Q.hypotheses).filter(h => Q.hypotheses[h].family === f);
+    if (members.length < 3) fail(id, `${f} 只有 ${members.length} 個可能，至少要三個（一真兩假）`);
+  }
+
+  /* ── every authored run is runnable and honest ── */
+  for (const r of Q.runs) {
+    const tag = `${r.sample}+${r.assay}+${r.arm}`;
+    if (!sIds.has(r.sample)) fail(id, `${tag}：檢體不存在`);
+    if (!aIds.has(r.assay)) fail(id, `${tag}：方法不存在`);
+    if (!cIds.has(r.arm)) fail(id, `${tag}：對照不存在`);
+    const s = Q.samples.find(x => x.id === r.sample), a = Q.assays.find(x => x.id === r.assay);
+    if (s && a && !a.needs.includes(s.what)) fail(id, `${tag}：這個方法做不了這種檢體，卻寫了結果`);
+    for (const h of [...r.rules, ...(r.supports || [])])
+      if (!hIds.has(h)) fail(id, `${tag}：排除/支持了不存在的可能 ${h}`);
+    // a number on screen must trace to a sentence in the paper
+    if (hasDigit(r.shows) && !r.quote) fail(id, `${tag}：結果裡有數字卻沒有原文出處`);
+    // a result that settles nothing must say why, or the student learns nothing from it
+    if (!r.rules.length && !(r.supports || []).length && !r.why)
+      fail(id, `${tag}：這個結果排除不了任何可能，卻沒有寫為什麼`);
+  }
+  const seenRun = new Set();
+  for (const r of Q.runs) { if (seenRun.has(key(r))) fail(id, `重複的組合：${key(r)}`); seenRun.add(key(r)); }
+
+  /* ── the puzzle is solvable, twice over, and not by brute force ── */
+  for (const [f, fam] of Object.entries(Q.families)) {
+    const { rivals, minimal } = routes(Q, fam, f);
+    for (const rv of rivals)
+      if (!Q.runs.some(r => r.rules.includes(rv))) fail(id, `${f}：沒有任何結果排除得了「${Q.hypotheses[rv].text}」`);
+    if (!Q.runs.some(r => (r.supports || []).includes(fam.truth)))
+      fail(id, `${f}：沒有任何結果正面支持答案`);
+    if (minimal.length < 2) fail(id, `${f}：只有 ${minimal.length} 條路可以走，至少要兩條`);
+  }
+
+  const space = Q.samples.length * Q.assays.length * Q.arms.length;
+  const { cost, runs } = cheapest(Q);
+  if (!isFinite(cost)) fail(id, '找不到任何一條走得完的路');
+  else {
+    if (cost > Q.budget.credits) fail(id, `最省的走法要 ${cost} 點，額度只有 ${Q.budget.credits} 點`);
+    if (cost < Q.budget.credits * 0.5) warn(id, `最省的走法只花 ${cost} 點，額度 ${Q.budget.credits} 點，太寬鬆`);
+    if (space < runs.length * 20) fail(id, `組合只有 ${space} 種，相對於 ${runs.length} 次必要實驗太少，學生可以硬試`);
+  }
+
+  /* ── doing research means most experiments settle nothing ── */
+  const idle = Q.runs.filter(r => !r.rules.length).length;
+  if (idle / Q.runs.length < 0.3)
+    fail(id, `只有 ${idle}/${Q.runs.length} 個結果是分不開東西的，太少`);
+
+  const benches = Q.items.filter(i => i.bench);
+  if (benches.length !== 1) fail(id, `房間裡有 ${benches.length} 張工作檯，應該剛好一張`);
+  if (!Q.cast.some(c => (c.asks || []).some(a => a.topup)))
+    fail(id, '額度用完以後沒有人可以追加，學生會被卡在外面');
+
+  /* ── nothing in the room hands over an answer ── */
   for (const it of Q.items) {
-    if (!met(it.needs, held)) continue;
-    if (!looked.has(it.id)) { out.push({ k: 'look', id: it.id, gives: it.gives || [] }); continue; }
-    if (it.again && met(it.again.has, held) && !looked.has(it.id + '+'))
-      out.push({ k: 'again', id: it.id, gives: it.again.gives || [] });
+    if (!it.art) fail(id, `${it.id}：沒有畫面`);
+    if (it.rules || it.gives) fail(id, `${it.id}：房間裡的東西不可以直接給證據`);
   }
-  for (const t of Q.turns || []) {
-    if (!met(t.needs, held) || looked.has(t.id)) continue;
-    out.push({ k: 'turn', id: t.id, gives: t.options.find(o => o.ok).gives || [] });
+
+  /* ── everything is reachable ── */
+  const opened = new Set();
+  for (const src of [...Q.items, ...Q.cast.flatMap(c => c.asks || [])])
+    for (const kind of ['samples', 'assays']) for (const x of (src.opens || {})[kind] || []) opened.add(x);
+  for (const s of Q.samples) if (!opened.has(s.id)) warn(id, `檢體 ${s.id} 沒有任何線索指向它`);
+  for (const a of Q.assays) if (!opened.has(a.id)) warn(id, `方法 ${a.id} 沒有任何線索指向它`);
+  for (const c of Q.cast) for (const a of c.asks || [])
+    if (a.needs && !Q.items.some(i => i.id === a.needs)) fail(id, `${a.id}：needs 指向不存在的東西`);
+
+  /* ── the briefing sheet matches the hypotheses ── */
+  for (const slot of Q.board.slots) {
+    const fam = Q.families[slot.family];
+    if (!fam) { fail(id, `${slot.id}：family 不存在`); continue; }
+    const members = Object.keys(Q.hypotheses).filter(h => Q.hypotheses[h].family === slot.family);
+    if (slot.options.length !== members.length)
+      fail(id, `${slot.id}：${slot.options.length} 個選項對 ${members.length} 個可能，對不上`);
+    if (hasDigit(slot.options.map(o => o.text).join('')))
+      fail(id, `${slot.id}：選項裡有數字，等於把答案寫在題目上`);
+    if (!Q.board.reply || !Q.board.reply[slot.id]) fail(id, `${slot.id}：委託人沒有回話`);
   }
-  return out;
+  for (const who of [Q.board.mentor, Q.board.voice]) {
+    if (who && !Q.cast.some(c => c.id === who)) fail(id, `board 指定的 ${who} 不在這一關的人物裡`);
+  }
+
+  if (!Q.paper || !Q.paper.pmid) fail(id, '沒有附上依據的論文');
+
+  const asks = Q.cast.reduce((n, c) => n + (c.asks || []).length, 0);
+  const chars = JSON.stringify(Q).replace(/[^一-鿿]/g, '').length;
+  console.log(`${id}  ${Q.title}`);
+  console.log(`      組合 ${space} 種 · 寫好的結果 ${Q.runs.length} 個（其中 ${idle} 個分不開東西）`);
+  console.log(`      最省 ${cost} 點 / 額度 ${Q.budget.credits} 點 · 必要實驗 ${runs ? runs.length : '—'} 次 · 可問 ${asks} 句 · 中文 ${chars} 字`);
+  for (const [f, fam] of Object.entries(Q.families))
+    console.log(`      ${f}：${routes(Q, fam, f).minimal.length} 條路`);
 }
 
-/* Walk the room taking whichever available step comes first in `order`. */
-function walk(Q, order) {
-  const held = new Set(), looked = new Set(), taken = [];
-  for (let guard = 0; guard < 500; guard++) {
-    const s = steps(Q, held, looked);
-    if (!s.length) break;
-    s.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id) || (a.k === 'look' ? -1 : 1));
-    const st = s[0];
-    looked.add(st.k === 'again' ? st.id + '+' : st.id);
-    st.gives.forEach(c => held.add(c));
-    taken.push(st.k + ':' + st.id);
-  }
-  return { held, looked, taken };
+/* the halls themselves */
+for (const H of HALLS) {
+  if (H.doors.length !== 5) fails.push(`${H.name}: ${H.doors.length} 扇門，應該是 5 扇`);
+  for (const d of H.doors) if (!PLANNED[d]) fails.push(`${H.name}: ${d} 沒有門牌`);
+}
+for (const [id, Q] of Object.entries(QUESTS)) {
+  const hall = HALLS.find(h => h.id === Q.hall);
+  if (!hall) { fails.push(`${id}: hall ${Q.hall} 不存在`); continue; }
+  if (hall.doors[Q.door] !== id) fails.push(`${id}: 它說自己在 ${hall.name} 第 ${Q.door + 1} 扇，那扇門其實是 ${hall.doors[Q.door]}`);
+  if (PLANNED[id] !== Q.title) fails.push(`${id}: 門牌寫「${PLANNED[id]}」，房間裡寫「${Q.title}」`);
 }
 
-/* Everything the room can ever yield. */
-function reach(Q) {
-  const held = new Set(), looked = new Set();
-  for (let guard = 0; guard < 500; guard++) {
-    const s = steps(Q, held, looked);
-    if (!s.length) break;
-    for (const st of s) { looked.add(st.k === 'again' ? st.id + '+' : st.id); st.gives.forEach(c => held.add(c)); }
-  }
-  return held;
-}
-
-/* ── the checks ──────────────────────────────────────────────────────────── */
-function check(Q) {
-  const id = Q.id;
-  const clues = new Set(Object.keys(Q.clues || {}));
-  const boards = Array.isArray(Q.board) ? Q.board : [Q.board];
-
-  // Flags gate text; clues are evidence. Everything a turn gives is one or the other.
-  const flags = new Set();
-  for (const t of Q.turns || []) for (const o of t.options) (o.gives || []).forEach(g => { if (!clues.has(g)) flags.add(g); });
-  const known = new Set([...clues, ...flags]);
-
-  // Nothing names a key that cannot be held, and no flag is granted and never used.
-  const consumed = new Set();
-  const noteNeed = n => n && consumed.add(n);
-  for (const it of Q.items) {
-    noteNeed(it.needs); noteNeed(it.again?.has);
-    if (it.needs && !known.has(it.needs)) fail(id, `item ${it.id} needs "${it.needs}", which nothing gives`);
-    if (it.again?.has && !known.has(it.again.has)) fail(id, `item ${it.id} again.has "${it.again.has}", which nothing gives`);
-    if (it.needs && it.again?.has && it.needs === it.again.has)
-      fail(id, `item ${it.id} gates its first and second look on the same key "${it.needs}" — the second text would show first`);
-    for (const g of [...(it.gives || []), ...(it.again?.gives || [])])
-      if (!clues.has(g)) fail(id, `item ${it.id} gives "${g}", which is not a clue`);
-    if (!it.art) fail(id, `item ${it.id} has no art`);
-    if (!it.look) fail(id, `item ${it.id} has nothing to see`);
-  }
-  for (const t of Q.turns || []) {
-    noteNeed(t.needs);
-    if (t.needs && !known.has(t.needs)) fail(id, `turn ${t.id} needs "${t.needs}", which nothing gives`);
-    if (t.options.filter(o => o.ok).length !== 1) fail(id, `turn ${t.id} must have exactly one right answer`);
-    for (const o of t.options) {
-      if (!o.ok && !o.back) fail(id, `turn ${t.id} has a wrong option with no answer back`);
-      if (!o.ok && o.back && o.back.length < 24) fail(id, `turn ${t.id} answers a wrong option too briefly`);
-    }
-    if (!Q.cast.some(c => c.id === t.who)) fail(id, `turn ${t.id} is asked by "${t.who}", who is not in the cast`);
-  }
-  for (const f of flags) if (!consumed.has(f)) fail(id, `flag "${f}" is granted but nothing reads it`);
-
-  // Everything in the room is obtainable.
-  const all = reach(Q);
-  for (const c of clues) if (!all.has(c)) fail(id, `clue "${c}" can never be obtained`);
-
-  // Each board question: one right answer, several valid evidence sets, no free pass.
-  const cited = new Set();
-  for (const B of boards) {
-    if (B.options.filter(o => o.ok).length !== 1) fail(id, `board "${B.id}" must have exactly one right answer`);
-    if (!B.reply) fail(id, `board "${B.id}" has no reply from the client`);
-    for (const o of B.options) {
-      if (!o.why) fail(id, `board "${B.id}" option ${o.id} gives no reason`);
-      if (!o.ok && !o.nudge) fail(id, `board "${B.id}" trap ${o.id} has no in-character answer`);
-      if (!o.ok && o.nudge && o.nudge.length < 24) fail(id, `board "${B.id}" trap ${o.id} answers too briefly`);
-    }
-    for (const s of B.support) {
-      cited.add(s);
-      if (!clues.has(s)) fail(id, `board "${B.id}" cites "${s}", which is not a clue`);
-      else if (!all.has(s)) fail(id, `board "${B.id}" cites "${s}", which cannot be obtained`);
-    }
-    if (!B.enough || B.enough < 2) fail(id, `board "${B.id}" asks for too little evidence to rule out guessing`);
-    if (B.enough >= B.support.length)
-      fail(id, `board "${B.id}" admits only one evidence set (${B.enough} of ${B.support.length}) — correct reasoning with other evidence would be rejected`);
-  }
-
-  // Every clue carries weight somewhere: it backs an answer, or it opens something.
-  for (const c of clues) if (!cited.has(c) && !consumed.has(c))
-    fail(id, `clue "${c}" backs no answer and opens nothing — it is decoration`);
-
-  // The room is not a corridor: different orders of looking all get there.
-  const ids = [...Q.items.map(i => i.id), ...(Q.turns || []).map(t => t.id)];
-  const orders = { listed: ids, reverse: [...ids].reverse(),
-    people: [...(Q.turns || []).map(t => t.id), ...Q.items.map(i => i.id)],
-    things: [...Q.items.map(i => i.id).reverse(), ...(Q.turns || []).map(t => t.id)] };
-  const walks = {};
-  for (const [name, o] of Object.entries(orders)) {
-    const w = walk(Q, o); walks[name] = w;
-    const missing = [...cited].filter(s => !w.held.has(s));
-    if (missing.length) fail(id, `walking "${name}" never reaches ${missing.join(', ')}`);
-  }
-  const paths = new Set(Object.values(walks).map(w => w.taken.join()));
-  if (paths.size < 2) fail(id, 'every order of looking produces the same path — the room is a corridor');
-
-  // A clue that only one second look can give is a place a player can get stuck.
-  for (const it of Q.items) for (const g of it.again?.gives || []) {
-    if (!cited.has(g)) continue;
-    const other = Q.items.some(o => o !== it && [...(o.gives || []), ...(o.again?.gives || [])].includes(g))
-      || (Q.turns || []).some(t => t.options.some(o => (o.gives || []).includes(g)));
-    if (!other) soft.push(`${id}: "${g}" comes only from looking at ${it.id} a second time`);
-  }
-
-  // Size of the room, as counts. Reading time is not asserted here; it is measured
-  // by playing it (notes/design/quest-schema.md).
-  const chars = [...Q.items.map(i => (i.look || '').length + (i.again?.text || '').length),
-    ...(Q.turns || []).map(t => t.ask.length + t.options.reduce((a, o) => a + o.text.length + (o.back || '').length, 0)),
-    ...Q.cast.map(c => Object.values(c.says).join('').length),
-    ...boards.map(B => B.ask.length + B.reply.length + B.options.reduce((a, o) => a + o.text.length + o.why.length + (o.nudge || '').length, 0))
-  ].reduce((a, b) => a + b, 0);
-  const acts = Q.items.length + Q.items.filter(i => i.again).length + (Q.turns || []).length + boards.length * 2;
-  rows.push({ id, title: Q.title, items: Q.items.length, turns: (Q.turns || []).length,
-    clues: clues.size, boards: boards.length, acts, chars });
-}
-
-/* ── run ─────────────────────────────────────────────────────────────────── */
-const only = process.argv[2];
-const files = readdirSync(QDIR).filter(f => f.endsWith('.js') && f !== 'index.js')
-  .filter(f => !only || f.startsWith(only)).sort();
-if (!files.length) { console.log('no quests to check'); process.exit(0); }
-console.log(`checking ${files.length} quest${files.length > 1 ? 's' : ''}\n`);
-for (const f of files) check((await import(join(QDIR, f))).default);
-
-console.log('quest             items turns clues board  acts  chars');
-for (const r of rows) console.log(
-  `${(r.id + '  ' + r.title).padEnd(18)}${String(r.items).padStart(4)}${String(r.turns).padStart(6)}` +
-  `${String(r.clues).padStart(6)}${String(r.boards).padStart(6)}${String(r.acts).padStart(6)}${String(r.chars).padStart(7)}`);
-if (soft.length) { console.log('\nnotes (not failures):'); soft.forEach(s => console.log('  ' + s)); }
-console.log(bad ? `\n${bad} problem${bad > 1 ? 's' : ''} found` : '\nAll checks passed');
-process.exit(bad ? 1 : 0);
+if (warns.length) { console.log('\n提醒'); warns.forEach(w => console.log('  · ' + w)); }
+if (fails.length) { console.log('\n不通過'); fails.forEach(f => console.log('  ✗ ' + f)); process.exit(1); }
+console.log('\nAll checks passed');

@@ -539,6 +539,60 @@ kbd{font-family:var(--font-data);font-size:.72em;padding:.08em .42em;border-radi
 #panel .whys{margin:.5em 0 0;padding:0;list-style:none;display:grid;gap:.45em}
 #panel .whys li{font-size:.9rem;line-height:1.75;color:var(--muted);
   padding-left:.9em;border-left:2px solid rgba(201,163,92,.3)}
+/* ── the bench: three columns you fill in, and what comes back ───────── */
+#panel .purse{margin-left:auto;font-size:.82rem;color:var(--gold);letter-spacing:.06em}
+#panel .panel-head{display:flex;align-items:baseline;gap:.8em}
+#panel .bench .col{margin:.9em 0}
+#panel .bench h4,#panel .sheet h4{font-size:.78rem;letter-spacing:.16em;color:var(--dim);
+  margin:0 0 .5em;text-transform:none}
+#panel .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(188px,1fr));gap:.45em}
+#panel .chip{text-align:left;padding:.55em .7em;border-radius:11px;border:1px solid var(--line);
+  background:rgba(255,255,255,.02);color:var(--ink);cursor:pointer;display:block;
+  transition:border-color .15s,background .15s}
+#panel .chip:hover{border-color:var(--gold);background:rgba(238,212,154,.06)}
+#panel .chip.on{border-color:var(--gold);background:rgba(238,212,154,.14)}
+#panel .chip b{display:block;font-size:.92rem;font-weight:600}
+#panel .chip span{display:block;font-size:.76rem;color:var(--dim);line-height:1.5;margin-top:.15em}
+#panel .chip em{display:block;font-style:normal;font-size:.72rem;color:var(--gold);margin-top:.25em}
+#panel .run-bar{display:flex;align-items:center;gap:1em;margin-top:1.1em;
+  padding:.9em 0 .2em;border-top:1px solid var(--line);
+  position:sticky;bottom:-1px;background:linear-gradient(180deg,rgba(11,28,29,.82),var(--panel-bg,#0b1c1d) 38%);
+  backdrop-filter:blur(6px);z-index:2}
+#panel .run-bar .note{flex:1;margin:0;font-size:.84rem;color:var(--dim)}
+#panel .go{padding:.6em 1.6em;border-radius:999px;border:1px solid var(--gold);
+  background:var(--gold);color:#17201c;font-weight:700;cursor:pointer;font-size:.92rem}
+#panel .go[disabled]{opacity:.35;cursor:default;background:transparent;color:var(--dim);border-color:var(--line)}
+#panel .result .design{font-size:.78rem;letter-spacing:.08em;color:var(--dim);margin:0 0 .6em}
+#panel .result .shows{font-size:1.04rem;line-height:1.95}
+#panel .result .idle{margin-top:.8em;font-size:.86rem;color:var(--gold);opacity:.8}
+/* ── asking ──────────────────────────────────────────────────────────── */
+#panel .opt.ask{display:flex;align-items:baseline;gap:1em;width:100%;text-align:left}
+#panel .opt.ask em{font-style:normal;font-size:.76rem;color:var(--gold);margin-left:auto;white-space:nowrap}
+#panel .opt.ask.used{opacity:.45}
+/* ── the briefing sheet ──────────────────────────────────────────────── */
+#panel .tabs{display:flex;gap:.4em;margin:.8em 0 1.1em;flex-wrap:wrap}
+#panel .tab{padding:.4em .9em;border-radius:999px;border:1px solid var(--line);
+  background:transparent;color:var(--dim);cursor:pointer;font-size:.82rem}
+#panel .tab.on{border-color:var(--gold);color:var(--gold)}
+#panel .tab.ok::after{content:' ✓';color:var(--gold)}
+#panel .runs{display:grid;gap:.45em;max-height:min(34vh,290px);overflow:auto;padding-right:.3em}
+#panel .run-card{text-align:left;padding:.5em .7em;border-radius:10px;border:1px solid var(--line);
+  background:rgba(255,255,255,.02);color:var(--ink);cursor:pointer}
+#panel .run-card.sel{border-color:var(--gold);background:rgba(238,212,154,.13)}
+#panel .run-card b{font-size:.74rem;letter-spacing:.1em;color:var(--gold);display:block}
+#panel .run-card span{font-size:.84rem;line-height:1.65;color:var(--ink)}
+/* ── the notebook ────────────────────────────────────────────────────── */
+#panel .runs.read{max-height:none}
+#panel .run-row{padding:.6em .8em;border-left:2px solid var(--gold);background:rgba(255,255,255,.02);
+  border-radius:0 10px 10px 0}
+#panel .run-row.idle{border-left-color:var(--line);opacity:.72}
+#panel .run-row b{font-size:.74rem;letter-spacing:.1em;color:var(--gold)}
+#panel .run-row small{margin-left:.7em;font-size:.74rem;color:var(--dim)}
+#panel .run-row p{margin:.3em 0 0;font-size:.9rem;line-height:1.75}
+#panel .run-row em{display:block;margin-top:.3em;font-style:normal;font-size:.8rem;color:var(--dim)}
+#panel .whyblock{margin:1.4em 0}
+#panel .whyblock .said{font-size:1.02rem;line-height:1.85;margin:.3em 0 .4em}
+#panel .whyblock .support{font-size:.76rem;letter-spacing:.08em;color:var(--gold);margin:0 0 .7em}
 #panel .whys li b{display:block;color:var(--ink);font-size:.88rem;line-height:1.6;margin-bottom:.2em}
 #panel .whys li.ok{border-left-color:var(--gold)}
 #panel .whys li.ok b{color:var(--gold)}

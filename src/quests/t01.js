@@ -1,319 +1,338 @@
 /* T01　消失的藍色隊徽
-   鄭宇翔的爸爸在報紙上讀到「十個有八個會好」，想知道那是不是他兒子的機會。
+   鄭宇翔的爸爸讀到「十個有八個會好」，要你替他把事情弄清楚，並且告訴他該怎麼辦。
 
    科學依據：Maude SL 等人，tisagenlecleucel 兒童與青年 B 細胞急性淋巴性白血病第二期
-   全球試驗（N Engl J Med 2018;378:439-48，PMID 29385370）。全文已讀，房間裡每一個
-   數字都出自該文；村莊、人物、對話與宇翔的病程為教學虛構。
+   全球試驗（N Engl J Med 2018;378:439-448，PMID 29385370）。全文已讀。每一個帶數字的
+   結果都附上原文句子（`quote`）。宇翔、鄭先生、佩珊、育豪與那枚隊徽是為教學而寫。
 
-   四個陷阱，每一個都是真實的誤讀：
-   1 把已輸注者的 81% 當成還在排隊者的機會（分母）。
-   2 把摘要的「48% 接受 tocilizumab」讀成「48% 是第三、四級」（百分比的母體）。
-   3 把 n=6 的 Tmax 中位數當成可以給一位父親的時程保證（小樣本）。
-   4 把失去 CD19 的復發當成「細胞沒有用」，或把 B 細胞缺乏當成「副作用太大」（命中標靶的證據）。 */
+   這一關不是找東西。學生要自己決定調閱什麼、檢驗什麼、跟什麼比，大多數組合做出來是
+   真的、卻分不開任何一種可能；能把對手排除掉的設計只有幾個。 */
 
 export default {
-  id: 't01', hall: 2, door: 1,
+  id: 't01', hall: 2, door: 0,
   title: '消失的藍色隊徽',
   subtitle: '十個有八個會好，是我兒子的機會嗎？',
   client: {
     name: '鄭先生', is: '國小操場旁修車行的師傅，鄭宇翔的爸爸',
-    asks: '報紙寫十個有八個會好。我兒子現在排在名單上，那是不是他的機會？'
+    asks: '報紙寫十個有八個會好。我兒子現在排在名單上，那是不是他的機會？我又該準備什麼？'
   },
-
   room: { shell: 'ward', light: 'afternoon', dress: 'school' },
 
+  /* 額度。問一句話、調一份資料、做一次檢驗，都從這裡扣。
+     用完不會把人擋在外面——去找主任再要，但那會寫進紀錄。 */
+  budget: { credits: 30, label: '調閱與檢驗額度', topup: 8 },
+
+  /* ── 可能的答案。每一組裡只有一個站得住，其他的要被結果排除掉。 ── */
+  hypotheses: {
+    a_infused:  { family: 'denom',   text: '那個八成算的是已經接受輸注的人' },
+    a_enrolled: { family: 'denom',   text: '那個八成算的是所有報名的人' },
+    a_sub:      { family: 'denom',   text: '那個八成來自一個特別有利的次族群' },
+
+    b_antigen:  { family: 'relapse', text: '癌細胞把 CAR-T 要認的那個記號換掉了' },
+    b_expand:   { family: 'relapse', text: '輸進去的細胞擴增得不夠多' },
+    b_persist:  { family: 'relapse', text: '細胞沒有在體內留下來' },
+    b_quality:  { family: 'relapse', text: '病人自己的 T 細胞品質太差，做不出有效的產品' },
+
+    c_crs:      { family: 'prepare', text: '輸注後頭幾週的高燒與循環不穩，可能要住加護病房' },
+    c_neuro:    { family: 'prepare', text: '留下來的長期神經損傷' },
+    c_infect:   { family: 'prepare', text: '緊接著就會來的嚴重感染' },
+    c_mild:     { family: 'prepare', text: '大多很輕微，不必特別準備' }
+  },
+  families: {
+    denom:   { truth: 'a_infused', ask: '報紙上那個八成，在回答誰？' },
+    relapse: { truth: 'b_antigen', ask: '如果宇翔打了以後又復發，最可能是什麼？' },
+    prepare: { truth: 'c_crs',     ask: '輸注後頭幾週，鄭先生最該準備什麼？' }
+  },
+
+  /* ── 可以調到手上的檢體與資料 ── */
+  samples: [
+    { id: 's_yu_marrow', name: '宇翔初診的骨髓抽吸', what: 'cells', cost: 1,
+      note: '確診那天留下來的，細胞還是活的。' },
+    { id: 's_yu_blood', name: '宇翔現在的周邊血', what: 'cells', cost: 1,
+      note: '這個星期抽的。' },
+    { id: 's_enrolled', name: '試驗全部報名者的紀錄', what: 'records', cost: 1,
+      note: '從簽同意書那一刻算起的每一個人。' },
+    { id: 's_infused', name: '試驗已輸注者的紀錄', what: 'records', cost: 1,
+      note: '真的把細胞打進去的那一群。' },
+    { id: 's_relapse', name: '試驗復發者的檢體庫', what: 'banked', cost: 2,
+      note: '復發當時留下來的檢體，有些病人連初診那一管也還在。' },
+    { id: 's_kinetics', name: '試驗的細胞動力學資料', what: 'records', cost: 1,
+      note: '輸注後細胞在血裡的量，逐日記錄。' }
+  ],
+
+  /* ── 可以做的事 ── */
+  assays: [
+    { id: 'a_flow', name: '流式細胞分析（CD19）', needs: ['cells', 'banked'], cost: 3,
+      note: '看細胞表面還有沒有那個記號。', blank: '這個方法要活的或凍存的細胞。' },
+    { id: 'a_rate', name: '算緩解率', needs: ['records'], cost: 2,
+      note: '分子是誰、分母是誰，由你決定。', blank: '這要有一份名單才算得出來。' },
+    { id: 'a_ci', name: '算信賴區間', needs: ['records'], cost: 1,
+      note: '一個比例有多穩。', blank: '這要有一份名單才算得出來。' },
+    { id: 'a_ae', name: '不良事件統計', needs: ['records'], cost: 2,
+      note: '誰出了什麼事、第幾級、什麼時候。', blank: '這要有追蹤紀錄。' },
+    { id: 'a_kinetics', name: '擴增量與時間', needs: ['records'], cost: 2,
+      note: '細胞在血裡長到多少、花多久。', blank: '這要有逐日的血中數據。' },
+    { id: 'a_persist', name: '細胞存留時間', needs: ['records'], cost: 2,
+      note: '打進去的細胞留了多久。', blank: '這要有逐日的血中數據。' },
+    { id: 'a_bcell', name: 'B 細胞與免疫球蛋白', needs: ['records'], cost: 2,
+      note: '正常 B 細胞還在不在，怎麼處理。', blank: '這要有追蹤紀錄。' },
+    { id: 'a_dose', name: '劑量與反應的關係', needs: ['records'], cost: 2,
+      note: '打多一點，結果會不會好一點。', blank: '這要有每個人的劑量紀錄。' },
+    { id: 'a_karyo', name: '染色體與高風險基因', needs: ['cells'], cost: 3,
+      note: '這個病人屬於哪一類。', blank: '這個方法要活的細胞。' }
+  ],
+
+  /* ── 跟什麼比 ── */
+  arms: [
+    { id: 'c_none', name: '不設對照', note: '只看這一組自己的數字。' },
+    { id: 'c_timepoint', name: '初診對復發', note: '同一批病人，兩個時間點。' },
+    { id: 'c_response', name: '有反應對無反應', note: '把結果不同的兩群分開看。' },
+    { id: 'c_denom', name: '已輸注對全部報名', note: '換一個分母，看同一件事。' },
+    { id: 'c_sub', name: '次族群之間', note: '有無移植、基因風險、唐氏症。' },
+    { id: 'c_window', name: '八週內對八週後', note: '把時間切開看。' },
+    { id: 'c_grade', name: '依嚴重度分級', note: '同一類事件，分級看。' }
+  ],
+
+  /* ── 做得出來的結果。沒有列在這裡的組合，引擎會回一個誠實的非結果。
+        `rules` 是這個結果排除掉的可能；空的就是做了也分不開任何東西。
+        `quote` 是支持那些數字的原文句子。 ── */
+  runs: [
+    { sample: 's_infused', assay: 'a_rate', arm: 'c_none',
+      shows: '75 位接受輸注的病人裡，三個月內有 61 位達到緩解，也就是 81%。',
+      rules: ['a_enrolled'], supports: ['a_infused'],
+      quote: 'For this planned analysis, 75 patients received an infusion of tisagenlecleucel and could be evaluated for efficacy. The overall remission rate within 3 months was 81%.' },
+
+    { sample: 's_enrolled', assay: 'a_rate', arm: 'c_denom',
+      shows: '同一批人，分母換成全部 92 位報名者：緩解率 66%。',
+      rules: ['a_enrolled'], supports: ['a_infused'],
+      quote: 'In an intention-to-treat analysis of the full enrolled population (92 patients), which included patients who discontinued participation in the study before tisagenlecleucel infusion, the overall remission rate was 66% (95% CI, 56 to 76).' },
+
+    { sample: 's_infused', assay: 'a_rate', arm: 'c_sub',
+      shows: '依有無做過移植、有無高風險基因、有無唐氏症分組，緩解率落在 79% 到 83% 之間。',
+      rules: ['a_sub'], supports: ['a_infused'],
+      quote: 'In subgroup analyses that included patients with or without previous transplantation, with high-risk genomic lesions, or with Down’s syndrome, the overall remission rate ranged from 79% to 83%.' },
+
+    { sample: 's_enrolled', assay: 'a_rate', arm: 'c_none',
+      shows: '92 個人報名。沒有別的欄位。',
+      rules: [], supports: [],
+      why: '人數本身沒有說那個八成是用誰當分母算的。',
+      quote: 'In an intention-to-treat analysis of the full enrolled population (92 patients)' },
+
+    { sample: 's_enrolled', assay: 'a_ci', arm: 'c_denom',
+      shows: '以全部報名者為分母的那個比例，95% 信賴區間是 56% 到 76%。',
+      rules: [], supports: [],
+      why: '區間說的是這個數字有多穩，不是它在回答誰。',
+      quote: 'the overall remission rate was 66% (95% CI, 56 to 76)' },
+
+    { sample: 's_relapse', assay: 'a_flow', arm: 'c_none',
+      shows: '復發當時的檢體上，CD19 是陰性的。',
+      rules: [], supports: [],
+      why: '只有復發這一個時間點，看不出那個記號是本來就沒有，還是後來掉的。' },
+
+    { sample: 's_relapse', assay: 'a_flow', arm: 'c_timepoint',
+      shows: '同一批病人，初診時 CD19 是陽性的；復發時驗過 CD19 的 16 位裡，15 位已經是陰性（其中 3 位還混著帶 CD19 的細胞），只有 1 位仍然是陽性。',
+      rules: ['b_quality'], supports: ['b_antigen'],
+      quote: 'Characterization of CD19 status at the time of relapse showed that 1 patient had a CD19+ recurrence and 15 patients had CD19− (3 with concomitant CD19+ blasts); 6 patients had unknown CD19 status.' },
+
+    { sample: 's_kinetics', assay: 'a_kinetics', arm: 'c_response',
+      shows: '有反應的人血中擴增量（AUC0–28d）315,000，沒有反應的 301,000。達到最高點的中位時間 10 天對 20 天，不過無反應那一組只有 6 個人，有反應的有 60 個。',
+      rules: ['b_expand'], supports: [],
+      quote: 'Among the 60 patients with a response at day 28 who could be evaluated for cellular kinetics, the median time to maximum expansion (Tmax) was 10 days (range, 5.7 to 28), whereas 6 patients with no response had a Tmax of 20 days (range, 13 to 63)… Expansion, measured as the geometric mean of the area under the concentration–time curve in peripheral blood from time 0 to day 28… was 315,000 in patients with a response and 301,000 in those without a response.' },
+
+    { sample: 's_infused', assay: 'a_dose', arm: 'c_response',
+      shows: '輸進去的劑量在不同病人之間差到 27 倍，可是劑量和細胞在體內擴增的程度之間看不出關係（r² < 0.001）。',
+      rules: ['b_expand'], supports: [],
+      quote: 'Despite a 27-fold range in the dose of tisagenlecleucel administered, no relationship between dose and expansion was observed (r2<0.001).' },
+
+    { sample: 's_infused', assay: 'a_persist', arm: 'c_none',
+      shows: '同一份追蹤紀錄裡也查得到：細胞留在血裡的中位時間 168 天，最短 20 天，最長 617 天。',
+      rules: ['b_persist'], supports: [],
+      quote: 'The median duration of persistence of tisagenlecleucel in blood was 168 days (range, 20 to 617 days; 60 patients) at data cutoff.' },
+
+    { sample: 's_kinetics', assay: 'a_persist', arm: 'c_none',
+      shows: '細胞留在血裡的中位時間是 168 天，最短 20 天，最長 617 天，算了 60 個人。',
+      rules: ['b_persist'], supports: [],
+      quote: 'The median duration of persistence of tisagenlecleucel in blood was 168 days (range, 20 to 617 days; 60 patients) at data cutoff.' },
+
+    { sample: 's_kinetics', assay: 'a_kinetics', arm: 'c_none',
+      shows: '可評估的病人裡，細胞達到最高擴增的中位時間是 10 天。',
+      rules: [], supports: [],
+      why: '只有一組的中位數，沒有可以對照的另一組，分不開任何一種解釋。',
+      quote: 'the median time to maximum expansion (Tmax) was 10 days (range, 5.7 to 28)' },
+
+    { sample: 's_infused', assay: 'a_ae', arm: 'c_none',
+      shows: '77% 出現細胞激素釋放症候群，第三級 21%、第四級 25%。75 人裡有 35 人因此轉進加護病房，中位住 7 天；最早的一位在輸注後第 3 天。',
+      rules: ['c_mild'], supports: ['c_crs'],
+      quote: 'The cytokine release syndrome occurred in 58 of 75 patients (77%); the median time to onset was 3 days (range, 1 to 22), and the median duration was 8 days (range, 1 to 36). A total of 35 of 75 patients (47%) were admitted to the intensive care unit (ICU) for management of the cytokine release syndrome, with a median stay of 7 days.' },
+
+    { sample: 's_infused', assay: 'a_ae', arm: 'c_window',
+      shows: '輸注後八週內，75 人裡有 52 人（69%）出現第三或第四級與治療相關的不良事件；八週到一年之間，在還追蹤得到的 70 人裡降到 17%。重的事情集中在前面那一段。',
+      rules: ['c_mild'], supports: ['c_crs'],
+      quote: 'Within 8 weeks after infusion, 52 of 75 patients (69%) had a grade 3 or 4 tisagenlecleucel-related adverse event; during the period from 8 weeks to 1 year after infusion, the incidence decreased to 12 of the 70 patients for whom follow-up data were available (17%).' },
+
+    { sample: 's_infused', assay: 'a_ae', arm: 'c_grade',
+      shows: '神經方面的事件有 40% 的病人出現過；第三級 10 位（13%），沒有第四級，也沒有腦水腫。有緩解的第三級神經事件，一半在 10 天內收掉。',
+      rules: ['c_neuro'], supports: [],
+      quote: 'Neurologic events occurred in 40% of patients and were managed with supportive care. Ten patients (13%) had grade 3 neurologic events; no grade 4 events or cerebral edema were reported. Among grade 3 neurologic episodes that resolved, 50% resolved within 10 days.' },
+
+    { sample: 's_infused', assay: 'a_bcell', arm: 'c_none',
+      shows: '有反應的病人全部出現 B 細胞缺乏，六個月時仍然缺乏的機率是 83%；多數人照各地做法每個月補充免疫球蛋白。',
+      rules: ['c_infect'], supports: [],
+      quote: 'All patients with a response to treatment had B-cell aplasia, and most patients in the study received immunoglobulin replacement in accordance with local practice… The probability of maintenance of B-cell aplasia at 6 months after infusion was 83%.' },
+
+    { sample: 's_infused', assay: 'a_ci', arm: 'c_none',
+      shows: '已輸注者那個比例的 95% 信賴區間是 71% 到 89%。',
+      rules: [], supports: [],
+      why: '這同樣只說那個數字有多穩，不說它在回答誰。',
+      quote: 'The overall remission rate within 3 months was 81% (95% CI, 71 to 89)' },
+
+    { sample: 's_yu_marrow', assay: 'a_flow', arm: 'c_none',
+      shows: '宇翔初診的骨髓：白血病細胞帶著 CD19。',
+      rules: [], supports: [],
+      why: '這表示他符合收案條件，但對你要回答的三件事都沒有幫助。' },
+
+    { sample: 's_yu_marrow', assay: 'a_karyo', arm: 'c_none',
+      shows: '宇翔帶一個屬於高風險那一類的基因重排。',
+      rules: [], supports: [],
+      why: '知道他屬於哪一類，還不知道那一類的結果如何。' },
+
+    { sample: 's_yu_blood', assay: 'a_flow', arm: 'c_none',
+      shows: '宇翔這星期的周邊血裡看不到白血病細胞。',
+      rules: [], supports: [],
+      why: '一個時間點的血，說不了試驗那一群人的事。' },
+
+    { sample: 's_infused', assay: 'a_kinetics', arm: 'c_none',
+      shows: '已輸注者的血中擴增量中位數在報告裡，沒有分組。',
+      rules: [], supports: [],
+      why: '沒有把有反應和沒反應的人分開，這個數字分不開任何一種解釋。' }
+  ],
+
+  /* ── 房間裡看得到的東西。它們給你方向，不給你證據。 ── */
+  items: [
+    { id: 'poster', name: '走廊上的衛教海報', at: [-5.7, -6.0], is: 'poster',
+      art: { kind: 'big', eyebrow: '衛教', big: '81%', cap: '整體緩解率', fine: '75 位接受輸注的病人' },
+      look: '最大的一行寫著「整體緩解率 81%」，下面一行小字：「75 位接受輸注的病人」。鄭先生讀的那份報紙只印了上面那一行。',
+      opens: { samples: ['s_infused', 's_enrolled'], assays: ['a_rate', 'a_ci'] } },
+
+    { id: 'chart', name: '宇翔的病歷夾', at: [-2.7, -6.0], is: 'paper',
+      art: { kind: 'rows', title: '鄭宇翔', rows: [['年齡', '9 歲'], ['診斷', 'B 細胞急性淋巴性白血病'], ['狀態', '等待輸注']] },
+      look: '九歲，B 細胞急性淋巴性白血病，復發過兩次。最後一頁夾著一張等待名單的影本，他的名字在上面。',
+      opens: { samples: ['s_yu_marrow', 's_yu_blood'], assays: ['a_karyo'] } },
+
+    { id: 'badge', name: '宇翔的藍色隊徽', at: [-6.9, 1.2], is: 'cloth',
+      art: { kind: 'badge', ring: '#2f5f8a', gone: true },
+      look: '一枚布質隊徽，中間本來該有一顆藍釦子，現在只剩線頭。布還在，記號不見了。宇翔說他要自己縫回去。',
+      opens: { asks: ['q_relapse'] } },
+
+    { id: 'ward', name: '病房走廊的白板', at: [-6.9, -2.8], is: 'chart',
+      art: { kind: 'rows', title: '本週床位', rows: [['加護病房', '滿'], ['隔離病房', '2 床'], ['備註', '輸注後第 3 天入住 1 位']] },
+      look: '本週床位表。加護病房那一欄寫著「滿」，備註欄有一行：「輸注後第 3 天入住 1 位」。',
+      opens: { asks: ['q_prepare'], assays: ['a_bcell'] } },
+
+    { id: 'bench', name: '檢驗室的工作檯', at: [7.0, -1.0], is: 'screen', bench: true,
+      art: { kind: 'cyto', dense: true, tag: 'CD19', axes: ['待命'] },
+      look: '螢幕上停在一張舊的流式圖。鍵盤旁邊壓著一張單子：想做什麼，自己填。',
+      opens: { samples: ['s_relapse', 's_kinetics'], assays: ['a_dose'] } }
+  ],
+
+  /* ── 人。問一句扣一點額度；大多數回答給的是方向，不是證據。 ── */
   cast: [
     { id: 'dad', name: '鄭先生', role: '委託人', at: [-2.2, 4.4], body: 'work-man',
       says: {
         open: '宇翔的隊徽掉了一顆釦子，他說要自己縫回去。醫生講的那個比例，我聽了三次還是不懂。',
-        mid: '你要看什麼儘管看。我只求你講我聽得懂的話。',
-        done: '我懂了。我會把這幾張話記起來，明天門診再問一次。'
-      } },
+        mid: '你要查什麼儘管查。我只求你講我聽得懂的話。',
+        done: '我懂了。我會把這幾句話記起來，明天門診再問一次。'
+      },
+      asks: [
+        { id: 'q_news', cost: 0, q: '您在報紙上看到的，是哪一句？',
+          a: '就那一句，十個有八個會好。底下還有一行小字，我沒戴眼鏡，看不清楚。' },
+        { id: 'q_wait', cost: 0, q: '宇翔現在排在名單的什麼位置？',
+          a: '護理師說還要等。她講得很小心，我聽得出來她在留餘地。' },
+        { id: 'q_relapse', cost: 1, q: '有人跟您說過復發的事嗎？', needs: 'badge',
+          a: '同病房有個孩子，打完好了一陣子，後來又回來了。我不敢問他媽媽發生什麼事。' },
+        { id: 'q_prepare', cost: 1, q: '您家裡能安排幾天？', needs: 'ward',
+          a: '店裡我可以關。可是我要知道是哪幾天、大概多久，不然沒辦法跟客人交代。' }
+      ] },
+
     { id: 'nurse', name: '趙佩珊', role: '個案管理師', at: [2.6, -4.0], body: 'clinic-woman',
       says: {
-        open: '我這裡有一張流程圖，從報名到輸注，每一格都會掉人。要不要先看那張？',
-        flow: '九十二個報名，七十五個真的打進去。中間那十七個不是數字，是十七個等不到的孩子。',
-        crs: '幾乎每個孩子都會發燒。要緊的是燒起來的時候，加護病房有沒有空床、團隊有沒有準備好。',
-        toci: '那個 48%，分母是「發生過的人」，不是全部的人。這種讀法我見過太多次了。',
-        dose: '劑量是照體重算的，不是打越多越好。那張散布圖你看了就知道。',
-        small: '六個人。你要拿六個人的中位數，去跟一位父親保證他兒子的時程嗎？'
-      } },
+        open: '你要查什麼都可以，額度在你手上。先想清楚你要分開的是哪兩種可能。',
+        mid: '還有額度嗎？不夠就來找我，我帶你去跟主任講。',
+        done: '這樣跟他講，他聽得懂。'
+      },
+      asks: [
+        { id: 'q_two_books', cost: 1, q: '從報名到輸注之間，會掉人嗎？',
+          a: '會。有人等不到製程做完，有人病情先走了，有人出了狀況不能打。那些人也是報名的人。',
+          opens: { samples: ['s_enrolled'] } },
+        { id: 'q_which_list', cost: 1, q: '報紙那個數字，是從哪一本簿子算的？',
+          a: '我不會替你回答這個。兩本簿子都在，你自己調出來算一次，比我說什麼都可靠。' },
+        { id: 'q_icu', cost: 1, q: '輸注後最常發生的是什麼？',
+          a: '發燒。幾乎每個孩子都會。要緊的是燒起來的時候，有沒有床、團隊在不在。',
+          opens: { assays: ['a_ae'] } },
+        { id: 'q_topup', cost: 0, topup: true, repeat: true, q: '我的額度不夠了。',
+          a: '主任簽了，再給你一些。他要我問你一句：前面那幾張單子，你本來想分開的是什麼？' }
+      ] },
+
     { id: 'lab', name: '鍾育豪', role: '醫檢師', at: [5.3, 1.0], body: 'lab-man',
       says: {
-        open: '我先看標籤。你要調的是哪一次的流式資料，復發那次還是一開始那次？',
-        cd19: '一開始那管，CD19 亮得很清楚。復發那管，同一個閘門裡幾乎空了。細胞還在，記號沒了。',
-        auc: '兩組的曲線下面積差不到 5%。差的是時間，不是量。這兩件事常常被混在一起講。',
-        curve: '兩條曲線問的是不同的事。一條問「會不會出事」，一條問「緩解能撐多久」。'
-      } }
-  ],
-
-  /* 房間裡的東西。`art` 說明上面畫什麼，由引擎依資料繪製。 */
-  items: [
-    { id: 'poster', name: '走廊上的衛教海報', at: [-5.7, -6.0], is: 'poster',
-      art: { kind: 'big', eyebrow: '衛教', big: '81%', cap: '整體緩解率', fine: '75 位接受輸注的病人' },
-      look: '最大的那一行寫著「整體緩解率 81%」。下面一行小字：「75 位接受輸注的病人」。',
-      gives: ['rate81'],
-      again: { has: 'enrolled92',
-        text: '同一張海報，你現在看得見那行小字的位置了：81% 的分母是 75，不是報名的 92。海報沒有寫錯，是它沒有把前面那一段印出來。',
-        gives: ['denominator'] } },
-
-    { id: 'flow', name: '護理站的流程圖', at: [2.7, -6.0], is: 'chart',
-      art: { kind: 'funnel', steps: [['報名', 92], ['輸注', 75]], hidden: true,
-        mid: [['製程問題', 7], ['死亡', 7], ['不良事件', 3]] },
-      look: '一張從上往下的圖。最上面「報名 92」，最下面「接受輸注 75」，中間幾格被釘書針壓住。',
-      gives: [],
-      again: { has: 'askflow',
-        text: '佩珊把釘書針拆了。中間三行寫著：製程問題 7、死亡 7、不良事件 3。報名到輸注之間，少了 17 個孩子。',
-        gives: ['enrolled92'] } },
-
-    { id: 'itt', name: '抽屜裡的統計附錄', at: [5.6, -6.0], is: 'paper',
-      art: { kind: 'rows', title: '全體報名者分析', rows: [['分母', '92 人'], ['緩解率', '66%'], ['95% CI', '56–76']] },
-      look: '一份影印本，標題是「全體報名者分析」。表格裡有一個數字：66%，括號裡寫 95% CI 56–76。',
-      gives: ['itt66'], needs: 'enrolled92',
-      again: { has: 'ci',
-        text: '那個括號你現在讀得出來了：真正的比例大概落在五成六到七成六之間。這份資料沒有辦法把它縮得更窄。',
-        gives: ['interval'] } },
-
-    { id: 'ruler', name: '壓在玻璃墊下的說明卡', at: [-3.4, 1.8], is: 'card',
-      art: { kind: 'bracket', cap: '信賴區間', fine: '人數越少，括號越寬' },
-      look: '一張護貝卡，畫著一條橫線和兩端的括號。「括號告訴你這個數字有多穩。人數越少，括號越寬。」',
-      gives: ['ci'] },
-
-    { id: 'sub', name: '次族群分析的森林圖', at: [4.6, -3.4], is: 'chart',
-      art: { kind: 'forest', rows: [['做過移植', 0.81, 0.66, 0.92], ['沒做過移植', 0.82, 0.68, 0.92],
-        ['高風險基因', 0.79, 0.54, 0.94], ['唐氏症', 0.83, 0.52, 0.98]] },
-      look: '幾條橫線上下排著：做過移植的、沒做過的、帶高風險基因的、唐氏症的。比例都落在 79% 到 83% 之間，括號都很寬。',
-      gives: ['subgroup'], needs: 'ci' },
-
-    { id: 'badge', name: '宇翔的藍色隊徽', at: [-6.9, 1.2], is: 'cloth',
-      art: { kind: 'badge', ring: '#2f5f8a', gone: true },
-      look: '一枚布質隊徽，中間本來該有一顆藍釦子，現在只剩線頭。布還在，記號不見了。',
-      gives: ['badgegone'] },
-
-    { id: 'flow1', name: '初診的流式圖', at: [7.2, -3.8], is: 'screen',
-      art: { kind: 'cyto', dense: true, tag: 'CD19+', axes: ['初診'] },
-      look: '一張流式細胞圖。右上那一群細胞很亮，旁邊標著 CD19+。',
-      gives: ['cd19pos'] },
-
-    { id: 'flow2', name: '復發那次的流式圖', at: [7.2, -1.8], is: 'screen',
-      art: { kind: 'cyto', dense: false, tag: 'CD19−', axes: ['復發時'] },
-      look: '同樣的閘門，同樣的位置，這一次幾乎空了。旁邊標著 CD19−。',
-      gives: [], needs: 'cd19pos',
-      again: { has: 'badgegone',
-        text: '兩張疊在一起，就是那枚隊徽：布還在，釦子掉了。驗過 CD19 的 16 個復發裡，15 個已經不帶 CD19（其中 3 個還混著帶 CD19 的細胞），只有 1 個仍然是 CD19+。癌細胞換掉了記號，不是細胞沒有作用。',
-        gives: ['antigenloss'] } },
-
-    { id: 'expand', name: '擴增量的對照表', at: [7.2, 2.4], is: 'paper',
-      art: { kind: 'rows', title: '血中擴增（AUC0–28d）', rows: [['有反應', '315,000'], ['無反應', '301,000'], ['差距', '不到 5%']] },
-      look: '兩組的血中擴增量：有反應的 315,000，沒有反應的 301,000。兩個數字差不到 5%。',
-      gives: ['sameauc'],
-      again: { has: 'askauc',
-        text: '育豪把同一份報告往後翻：細胞留在血裡的中位時間是 168 天，最短 20 天，最長 617 天，算了 60 個人。留多久的差距，比擴增量的差距大得多。',
-        gives: ['persist'] } },
-
-    { id: 'dose', name: '釘在板上的散布圖', at: [7.2, 0.3], is: 'chart',
-      art: { kind: 'scatter', xlab: '輸注細胞數', ylab: '血中擴增量', note: 'r² < 0.001' },
-      look: '橫軸是輸注的細胞數，縱軸是細胞在血裡擴增的量。點散得到處都是，看不出一條線；角落印著 r² < 0.001。',
-      gives: ['nodose'],
-      again: { has: 'askdose',
-        text: '佩珊把橫軸的刻度指給你看：最低每公斤 0.2 百萬，最高 5.4 百萬，差了二十七倍。在這麼寬的範圍裡還是一條平的線——這才是那張圖真正說的話。',
-        gives: ['doserange'] } },
-
-    { id: 'tmax', name: '擴增時間的表格', at: [7.2, 4.5], is: 'paper',
-      art: { kind: 'rows', title: '擴增到最高點（Tmax）', rows: [['有反應', '10 天'], ['無反應', '20 天']] },
-      look: '有反應的人，擴增到最高點的中位數是 10 天；沒有反應的是 20 天。',
-      gives: ['tmax'],
-      again: { has: 'asksmall',
-        text: '育豪在旁邊補了人數：有反應的 60 人，沒有反應的 6 人。六個人的中位數，不足以拿來預測任何一個孩子。',
-        gives: ['smalln'] } },
-
-    { id: 'bcell', name: '免疫球蛋白補充紀錄', at: [-6.9, -0.8], is: 'paper',
-      art: { kind: 'rows', title: '免疫球蛋白補充', rows: [['有反應者', '全部出現 B 細胞缺乏'], ['六個月仍缺乏', '83%'], ['處理', '每月補充']] },
-      look: '一本登記簿，很多孩子每個月都來補充免疫球蛋白。備註欄寫著「B 細胞缺乏」。有反應的孩子全都出現。',
-      gives: [], needs: 'cd19pos',
-      again: { has: 'askcd19',
-        text: '正常的 B 細胞也帶著 CD19。CAR-T 認記號，不認好壞，所以把正常 B 細胞一起清掉了。有反應的孩子全部出現這件事——它不是失敗，是細胞確實認得那個記號的證據，而且可以用每月補充處理。',
-        gives: ['ontarget'] } },
-
-    { id: 'crs', name: '加護病房的轉入紀錄', at: [-6.9, -2.8], is: 'paper',
-      art: { kind: 'rows', title: '輸注後轉入加護病房', rows: [['發生', '35 人 / 75'], ['中位住院', '7 天'], ['最早', '輸注後 3 天']] },
-      look: '一疊轉入單。發燒、血壓掉、呼吸急促。75 個孩子裡有 35 張，最早那一張離輸注只有三天。',
-      gives: ['crs'],
-      again: { has: 'askcrs',
-        text: '佩珊把整批統計翻給你看：77% 出現細胞激素釋放症候群，第三級 21%、第四級 25%，加起來 35 個孩子，和轉入單的張數一樣。一位孩子在症候群緩解中因腦出血過世。',
-        gives: ['crsgrade'] } },
-
-    { id: 'abs', name: '釘在公告板上的摘要影本', at: [-2.7, -6.0], is: 'poster',
-      art: { kind: 'quote', title: '摘要（影本）', lines: ['The cytokine release syndrome', 'occurred in 77% of patients,', '48% of whom received tocilizumab.'],
-        pencil: '鉛筆字：48% 很嚴重？' },
-      look: '一張摘要影本，有人用紅筆圈起一句：「細胞激素釋放症候群發生於 77% 的病人，其中 48% 接受 tocilizumab。」旁邊有人用鉛筆寫了「48% 很嚴重？」',
-      gives: ['abs48'],
-      again: { has: 'asktoci',
-        text: '佩珊把分母指出來：那個 48%，算的是「發生過症候群的 58 個人」，不是全部 75 個。實際接受 tocilizumab 的是 28 人，佔全部的 37%。鉛筆那行寫錯了。',
-        gives: ['toci48'] } },
-
-    { id: 'efs', name: '牆上的無事件存活曲線', at: [-3.3, -3.6], is: 'chart',
-      art: { kind: 'curve', title: '無事件存活', pts: [[0, 1], [6, 0.73], [12, 0.50]], xlab: '月' },
-      look: '一條往右走的階梯線，六個月時在 73%，十二個月在 50%。這張的標題是「無事件存活」。',
-      gives: ['efs'] },
-
-    { id: 'dur', name: '另一張曲線：緩解持續時間', at: [-0.9, -3.6], is: 'chart',
-      art: { kind: 'curve', title: '緩解持續時間', pts: [[0, 1], [6, 0.80], [12, 0.59]], xlab: '月', open: true },
-      look: '另一條曲線，標題是「緩解持續時間」，只收進達到緩解的 61 個孩子。六個月 80%，十二個月 59%，右邊還有一長段沒有畫完。',
-      gives: [], needs: 'efs',
-      again: { has: 'askcurve',
-        text: '育豪把兩張並排：左邊那條算全部 75 人會不會出事，右邊這條只算已經緩解的 61 人能撐多久。右邊這條的中位數「還沒到」——意思是追蹤還不夠長，一半的人還沒發生事件，不是「一半的人痊癒了」。左邊那條十二個月的 50%，不能拿來說同一句話。',
-        gives: ['remdur'] } }
-  ],
-
-  clues: {
-    rate81: { name: '81% 的緩解率', line: '75 位接受輸注的病人中，81% 在三個月內達到緩解。' },
-    enrolled92: { name: '報名與輸注的落差', line: '92 人報名，75 人接受輸注；中間少了 17 人（製程 7、死亡 7、不良事件 3）。' },
-    denominator: { name: '分母不同', line: '81% 的分母是已輸注的 75 人，不是報名的 92 人。' },
-    itt66: { name: '全體報名者的比例', line: '把 92 位報名者全部算進去，緩解率是 66%。' },
-    ci: { name: '括號的意思', line: '信賴區間說明一個數字有多穩；人數越少，括號越寬。' },
-    interval: { name: '66% 的區間', line: '全體報名者的緩解率區間是 56% 到 76%。' },
-    subgroup: { name: '各次族群都差不多', line: '有無移植、高風險基因、唐氏症，緩解率都在 79% 到 83% 之間。' },
-    badgegone: { name: '只剩線頭的隊徽', line: '布還在，中間的藍釦子不見了。' },
-    cd19pos: { name: '初診的 CD19', line: '初診的流式圖上，CD19 的那一群細胞很亮。' },
-    antigenloss: { name: '標靶消失的復發', line: '驗過 CD19 的 16 個復發中，15 個已經不帶 CD19，只有 1 個仍是 CD19+。' },
-    ontarget: { name: '正常 B 細胞也被清掉', line: '有反應者全部出現 B 細胞缺乏；正常 B 細胞也帶 CD19，可用每月補充處理。' },
-    sameauc: { name: '擴增量一樣', line: '有反應與無反應的血中擴增量（315,000 對 301,000）差不到 5%。' },
-    tmax: { name: '擴增到最高點的時間', line: '有反應者中位數 10 天，無反應者 20 天。' },
-    smalln: { name: '無反應組只有六人', line: '那個 20 天來自 6 個人，不足以預測任何一個孩子。' },
-    crs: { name: '輸注後轉入加護病房', line: '75 人中有 35 人因症候群轉入加護病房，中位住院 7 天，最早在輸注後 3 天。' },
-    crsgrade: { name: '症候群的分級', line: '77% 出現；第三級 21%、第四級 25%；一位孩子在症候群緩解中因腦出血過世。' },
-    abs48: { name: '摘要圈起來的那一句', line: '摘要寫「77% 出現症候群，其中 48% 接受 tocilizumab」。' },
-    toci48: { name: '48% 的母體', line: '48% 算的是發生症候群的 58 人；佔全部 75 人則是 37%（28 人）。' },
-    nodose: { name: '劑量與擴增無關', line: '在很寬的劑量範圍內，輸注細胞數與血中擴增量看不出關係（r² < 0.001）。' },
-    doserange: { name: '劑量範圍有多寬', line: '輸注劑量從每公斤 0.2 百萬到 5.4 百萬，差二十七倍，仍看不出關係。' },
-    persist: { name: '細胞留多久', line: '細胞留在血裡的中位時間 168 天（20 至 617 天，60 人）。' },
-    efs: { name: '無事件存活', line: '全部 75 人：六個月 73%，十二個月 50%。' },
-    remdur: { name: '兩條曲線問的事不同', line: '緩解持續時間只算已緩解的 61 人，中位數未達代表追蹤不足，不是一半痊癒。' }
-  },
-
-  turns: [
-    { id: 'askflow', who: 'nurse', needs: null,
-      ask: '佩珊問：「你要我從哪一本簿子開始講？」',
-      options: [
-        { text: '報名的那一本。我想知道從報名到輸注之間發生了什麼事。', ok: true, gives: ['askflow'], says: 'flow' },
-        { text: '輸注的那一本就好，報名的我不需要。', ok: false, says: 'flow',
-          back: '佩珊沒有馬上回答。「你要回去跟一位還在排隊的爸爸講話。他要問的，就是排隊那一段。」' }
-      ] },
-    { id: 'askcd19', who: 'lab', needs: 'cd19pos',
-      ask: '育豪把兩管檢體調出來：「復發那次，你要我比什麼？」',
-      options: [
-        { text: '同一個閘門，比初診和復發兩次的 CD19。', ok: true, gives: ['askcd19'], says: 'cd19' },
-        { text: '比細胞總數就好，看癌細胞是不是變多了。', ok: false, says: 'cd19',
-          back: '育豪把圖留在螢幕上。「變多是結果。你要找的是，為什麼認得出來的那個記號不見了。」' }
-      ] },
-    { id: 'askauc', who: 'lab', needs: 'sameauc',
-      ask: '育豪指著那兩個擴增量：「你打算怎麼跟鄭先生講這一組數字？」',
-      options: [
-        { text: '兩組的量其實差不多，差的是時間。', ok: true, gives: ['askauc'], says: 'auc' },
-        { text: '有反應的孩子，細胞擴增得比較多。', ok: false, says: 'auc',
-          back: '育豪把兩個數字圈起來。「315,000 和 301,000。你再看一次，這兩個數字有差到可以那樣講嗎？」' }
-      ] },
-    { id: 'askdose', who: 'nurse', needs: 'nodose',
-      ask: '鄭先生在門外問：「能不能拜託醫生多打一點？」',
-      options: [
-        { text: '那張散布圖上看不出劑量和擴增的關係，多打不一定有用。', ok: true, gives: ['askdose'], says: 'dose' },
-        { text: '可以，我去問問看能不能加量。', ok: false, says: 'dose',
-          back: '佩珊在旁邊搖頭。「你先看那張散布圖。我們不想讓一位父親抱著一個圖上看不出來的希望。」' }
-      ] },
-    { id: 'asksmall', who: 'lab', needs: 'tmax',
-      ask: '育豪指著那張表：「我印給你之前，要不要先把人數寫上去？」',
-      options: [
-        { text: '要。先寫人數，我再決定這個數字能不能用。', ok: true, gives: ['asksmall'], says: 'small' },
-        { text: '不用，我要拿這個跟鄭先生說宇翔大概什麼時候會有反應。', ok: false, says: 'small',
-          back: '育豪把筆放下。「我還是會寫。你看到那個人數之後，可能就不想拿它去保證什麼了。」' }
-      ] },
-    { id: 'askcrs', who: 'nurse', needs: 'crs',
-      ask: '佩珊問：「這些轉入單，你打算怎麼跟鄭先生講？」',
-      options: [
-        { text: '照實講，並且說明醫院怎麼處理、他要準備什麼。', ok: true, gives: ['askcrs'], says: 'crs' },
-        { text: '先不要講，免得他嚇到不敢治療。', ok: false, says: 'crs',
-          back: '佩珊把單子收回去。「他要簽的是同意書。我們可以陪他承受，不能替他決定不知道。」' }
-      ] },
-    { id: 'asktoci', who: 'nurse', needs: 'abs48',
-      ask: '佩珊看到那張摘要影本上的鉛筆字：「『48% 很嚴重？』——你覺得這行寫的對嗎？」',
-      options: [
-        { text: '要先問那個 48% 的分母是誰，才知道它在講什麼。', ok: true, gives: ['asktoci'], says: 'toci' },
-        { text: '對，48% 是重度的比例，那確實很嚴重。', ok: false, says: 'toci',
-          back: '佩珊把那句話從頭念一次。「發生於 77% 的病人，其中 48% 接受 tocilizumab。那個『其中』指的是誰？」' }
-      ] },
-    { id: 'askcurve', who: 'lab', needs: 'efs',
-      ask: '育豪把兩張曲線並排：「這兩張，你要我當成同一件事講，還是分開講？」',
-      options: [
-        { text: '分開。它們收的人不一樣，問的事也不一樣。', ok: true, gives: ['askcurve'], says: 'curve' },
-        { text: '當成同一件事，反正都是存活曲線。', ok: false, says: 'curve',
-          back: '育豪把兩個標題圈起來。「一張是全部 75 人會不會出事，一張是已經緩解的 61 人能撐多久。你確定要合起來講？」' }
+        open: '單子填清楚：檢體、方法、跟什麼比。第三欄最多人空著，然後做出一個不能用的結果。',
+        mid: '下一張單子要填什麼？',
+        done: '這幾張單子湊起來，說得通。'
+      },
+      asks: [
+        { id: 'q_arm', cost: 0, q: '第三欄到底要填什麼？',
+          a: '填你要拿什麼跟它比。一個數字自己站著，什麼都不能證明；要有另一個數字站在旁邊。' },
+        { id: 'q_bank', cost: 1, q: '復發的檢體還留著嗎？',
+          a: '留著。有些病人連初診那一管也還在——那種才有得比。',
+          opens: { samples: ['s_relapse'] } },
+        { id: 'q_kinetics', cost: 1, q: '細胞打進去以後，你們追蹤什麼？',
+          a: '血裡的量，逐日量。長到多少、花多久、留多久，三件事是分開的。',
+          opens: { samples: ['s_kinetics'], assays: ['a_kinetics', 'a_persist'] } },
+        { id: 'q_cd19', cost: 1, q: '怎麼知道癌細胞還帶不帶那個記號？',
+          a: '流式。可是你要記得調初診那一管一起看，不然你只知道現在沒有，不知道以前有沒有。',
+          opens: { assays: ['a_flow'] } }
       ] }
   ],
 
-  board: [
-    { id: 'whose',
-      ask: '鄭先生在等你回答：那個八成，是不是宇翔的機會？',
-      reply: '所以那八成，是已經打進去的人裡面算的。宇翔還沒打，他得先過前面那一關。',
-      options: [
-        { id: 'A', text: '是。試驗寫八成，宇翔就有八成。', ok: false,
-          why: '81% 是從已經輸注的 75 人算出來的。宇翔還在名單上，他得先走完報名到輸注那一段。',
-          nudge: '鄭先生點點頭，又停住。「可是宇翔還沒打針。那八成裡面，有沒有算像他這樣還在等的人？」' },
-        { id: 'B', text: '八成是已輸注者的比例。把全部報名的人算進去是 66%，區間 56% 到 76%。宇翔還在前面那一段，66% 比較接近他現在的處境。', ok: true,
-          why: '分母決定一個數字在回答誰。宇翔還沒輸注，他面對的是整段路，不是最後一段。' },
-        { id: 'C', text: '不是。這個療法會把正常 B 細胞清掉，副作用太大，不該考慮。', ok: false,
-          why: 'B 細胞缺乏是細胞命中標靶的證據，有反應的孩子全部出現，而且可以用每月補充免疫球蛋白處理。',
-          nudge: '鄭先生皺起眉。「可是護理師說，那個缺乏是每個有效的孩子都會有的。那到底算不算壞事？」' },
-        { id: 'D', text: '不是。有人復發了，所以這個療法其實沒有用。', ok: false,
-          why: '驗過的 16 個復發裡有 15 個已經不帶 CD19。癌細胞換掉了記號，不等於細胞沒有作用。',
-          nudge: '鄭先生搖頭。「你這樣講，跟醫生講的差太多了。復發的那些孩子，是細胞沒用，還是別的原因？」' }
+  /* ── 交代：給鄭先生的一張說明單。每一行挑一句，然後附上你跑出來的單子。 ── */
+  board: {
+    title: '給鄭先生的說明單',
+    mentor: 'nurse',   // 誰在你交錯的時候把話接回去
+    voice: 'dad',      // 誰在你交對的時候回話
+    intro: '三行話。每一行要有你自己跑出來的結果撐著。',
+    slots: [
+      { id: 'denom', family: 'denom', label: '報紙那個八成',
+        options: [
+          { id: 'A', text: '算的是已經打進去的人，宇翔還在前面那一段' },
+          { id: 'B', text: '算的是所有報名的人，宇翔也在裡面' },
+          { id: 'C', text: '算的是一群條件特別好的人' }
+        ] },
+      { id: 'relapse', family: 'relapse', label: '如果以後復發',
+        options: [
+          { id: 'A', text: '癌細胞把那個記號換掉了' },
+          { id: 'B', text: '打進去的細胞長得不夠多' },
+          { id: 'C', text: '細胞沒有留在身體裡' },
+          { id: 'D', text: '是宇翔自己的細胞不夠好' }
+        ] },
+      { id: 'prepare', family: 'prepare', label: '頭幾週要準備',
+        options: [
+          { id: 'A', text: '高燒與循環不穩，要有加護病房的準備' },
+          { id: 'B', text: '長期的神經損傷' },
+          { id: 'C', text: '緊接著就會來的嚴重感染' },
+          { id: 'D', text: '不用特別準備' }
+        ] }
       ],
-      support: ['denominator', 'itt66', 'interval', 'enrolled92', 'rate81', 'ci', 'subgroup'],
-      supportAsk: '把支持這個判斷的證據挑出來，交給鄭先生。', enough: 3 },
-
-    { id: 'risk',
-      ask: '鄭先生接著問：「那我該準備什麼？你照實跟我講就好。」',
-      reply: '這個我聽懂了。那幾天我請假，守在醫院。時程的事我不問了。',
-      options: [
-        { id: 'A', text: '準備好輸注後那幾個星期。多數孩子會發燒，七十五個裡有三十五個進了加護病房，最早在第三天；醫院有處理的辦法。至於什麼時候會有反應、打多一點會不會更好，這兩件事資料都撐不起一個答案。', ok: true,
-          why: '把最可能發生、而且家屬能提前準備的那一件事講清楚，同時說明哪幾件事資料還撐不起來。' },
-        { id: 'B', text: '不用特別準備，副作用大多很輕微。', ok: false,
-          why: '77% 出現症候群，第三級 21%、第四級 25%，35 個孩子轉入加護病房。說它輕微，和轉入單上的紀錄不符。',
-          nudge: '鄭先生看著你手上那一疊單子。「那這些轉進加護病房的單子，是什麼？」' },
-        { id: 'C', text: '準備好宇翔大概十天會有反應，超過二十天就不樂觀。', ok: false,
-          why: '那個 20 天來自 6 個人，而兩組的擴增量其實差不到 5%。六個人的中位數不能拿來預測任何一個孩子。',
-          nudge: '鄭先生把那句話抄下來，筆停在「二十天」上面。「這個二十天，是多少個孩子算出來的？」' },
-        { id: 'D', text: '摘要寫 48% 很嚴重，要準備面對接近一半的重度反應。', ok: false,
-          why: '那個 48% 算的是發生過症候群的 58 人中接受 tocilizumab 的比例；佔全部 75 人是 37%。重度的比例要看分級。',
-          nudge: '佩珊在旁邊輕輕說：「你再看一次那句話的『其中』。那個 48%，分母是誰？」' }
-      ],
-      support: ['crs', 'crsgrade', 'toci48', 'smalln', 'sameauc', 'nodose', 'doserange'],
-      supportAsk: '挑出讓你這樣回答的證據。', enough: 3 },
-
-    { id: 'relapse',
-      ask: '鄭先生從口袋裡拿出一張紙：「同病房有個孩子打完又復發了。那我們還要打嗎？」',
-      reply: '所以那個記號會掉。那不是細胞沒用，是癌細胞換了衣服。我會這樣跟宇翔講。',
-      options: [
-        { id: 'A', text: '復發的孩子裡，驗過的十六個有十五個已經不帶 CD19——就像宇翔那枚掉了釦子的隊徽：布還在，記號不見了。細胞認的是記號，所以這是癌細胞變了，不是細胞失效。緩解能撐多久要看另一條曲線，那條的中位數還沒到，代表追蹤還不夠長。', ok: true,
-          why: '把復發的機制說清楚，並且把「撐多久」交給正確的那條曲線，而不是用無事件存活去回答。' },
-        { id: 'B', text: '復發表示細胞被身體排掉了，擴增不夠。', ok: false,
-          why: '有反應與無反應的擴增量差不到 5%（315,000 對 301,000）。差的是時間，不是量。',
-          nudge: '育豪把兩個數字推到你面前。「315,000 和 301,000。你要用這兩個數字講『擴增不夠』嗎？」' },
-        { id: 'C', text: '無事件存活十二個月是 50%，所以一半的孩子會復發。', ok: false,
-          why: '無事件存活算的是全部 75 人會不會出事；緩解能撐多久是另一條只算 61 人的曲線，兩者不能互換。',
-          nudge: '育豪指著牆上兩張不同標題的圖。「你剛才唸的是哪一張？這兩張收的人一樣嗎？」' },
-        { id: 'D', text: '復發的孩子還是 CD19+，只是細胞認錯了。', ok: false,
-          why: '驗過的 16 個復發裡只有 1 個是 CD19+，15 個已經不帶 CD19。',
-          nudge: '育豪把復發那張流式圖調回螢幕。「你再看一次那個閘門。裡面還有東西嗎？」' }
-      ],
-      support: ['antigenloss', 'cd19pos', 'badgegone', 'ontarget', 'remdur', 'persist'],
-      supportAsk: '挑出支持這個說法的證據。', enough: 3 }
-  ],
+    reply: {
+      denom: '所以那八成是已經打進去的人裡面算的。宇翔還沒打，他得先過前面那一關。',
+      relapse: '所以那個記號會掉。不是細胞沒用，是癌細胞換了衣服。我會這樣跟宇翔講。',
+      prepare: '頭幾週。那幾天我把店關了，守在醫院。這個我做得到。'
+    }
+  },
 
   paper: {
     authors: 'Maude SL, Laetsch TW, Buechner J, et al.',
     title: 'Tisagenlecleucel in Children and Young Adults with B-Cell Lymphoblastic Leukemia',
     journal: 'N Engl J Med', year: 2018, vol: '378', pages: '439-448', pmid: '29385370',
-    note: '本案每一個數字都出自這篇第二期全球試驗。鄭先生、宇翔、佩珊與育豪，以及那枚隊徽，是為教學寫的。'
+    note: '這一關的每一個數字都出自這篇第二期全球試驗。宇翔與那枚隊徽是為教學寫的。'
   }
 };

@@ -1421,11 +1421,11 @@ function updateHUD() {
   }).join('');
   const Q = G.level && G.level.quest, hc = $('#hud-case');
   if (Q) {
-    const p = questProg(Q.id), bs = boardsOf(Q), left = bs.filter(b => !p.boards[b.id]).length;
+    const p = questProg(Q.id), slots = Q.board.slots, left = slots.filter(s => !p.slots[s.id]).length;
     hc.hidden = false;
-    hc.innerHTML = `<small>${esc((HALLS.find(h => h.doors.includes(Q.id)) || {}).name || '')}　·　${left ? '還要交代 ' + left + ' 件' : '已交代'}</small>` +
-      `<b>${esc(Q.title)}</b><div class="pips">${bs.map(b => `<i class="${p.boards[b.id] ? 'done' : ''}"></i>`).join('')}</div>`;
-    $('#notes-count').textContent = p.clues.length;
+    hc.innerHTML = `<small>${esc((HALLS.find(h => h.doors.includes(Q.id)) || {}).name || '')}　·　剩 ${purse(Q, p)} 點</small>` +
+      `<b>${esc(Q.title)}</b><div class="pips">${slots.map(s => `<i class="${p.slots[s.id] ? 'done' : ''}"></i>`).join('')}</div>`;
+    $('#notes-count').textContent = p.runs.length;
   } else { hc.hidden = true; $('#notes-count').textContent = done.length; }
   $('#btn-home').hidden = !(G.quest || G.hall != null);
   $('#quest').innerHTML = questHTML();
@@ -1434,18 +1434,11 @@ function updateHUD() {
 function questHTML() {
   const L = G.level; if (!L) return '';
   if (L.quest) {
-    const Q = L.quest, p = questProg(Q.id), bs = boardsOf(Q);
-    const B = bs.find(b => !p.boards[b.id]);
-    if (!B) return `<small>已交代</small><b>${esc(Q.client.name)}的問題都回答了</b>`;
-    const st = Q.items.map(i => lookState(i, p));
-    const again = st.filter(s => s.again).length;
-    const unseen = st.filter(s => !s.seen && !s.gated).length;
-    const ask = (Q.turns || []).filter(x => holds2(p, x.needs) && !p.asked.includes(x.id)).length;
-    const bits = [];
-    if (unseen) bits.push(`${unseen} 樣沒看過`);
-    if (again) bits.push(`${again} 樣值得再看`);
-    if (ask) bits.push(`${ask} 句話可以問`);
-    return `<small>${esc(B.ask)}</small><b>${bits.length ? bits.join('　·　') : '可以去交代板了'}</b>`;
+    const Q = L.quest, p = questProg(Q.id);
+    const slot = Q.board.slots.find(s => !p.slots[s.id]);
+    if (!slot) return `<small>已交代</small><b>${esc(Q.client.name)}的問題都回答了</b>`;
+    return `<small>${esc(Q.families[slot.family].ask)}</small>` +
+      `<b>剩 ${purse(Q, p)} 點　·　跑過 ${p.runs.length} 張單子</b>`;
   }
   if (L.hi != null) {
     const H = HALLS[L.hi], done = S.closed || [];
@@ -1459,11 +1452,8 @@ function questHTML() {
 function objective() {
   const L = G.level; if (!L) return null;
   if (L.quest) {
-    const p = questProg(L.quest.id);
-    const pick = f => { const th = (L.things || []).find(x => f(lookState(x.it, p))); return th ? { x: th.lp.x, y: 1.6, z: th.lp.z } : null; };
-    const o = pick(s => s.again) || pick(s => !s.seen && !s.gated);
-    if (o) return o;
-    if (boardsOf(L.quest).some(b => !p.boards[b.id])) { const i = L.inter.find(x => x.id === 'board'); return i ? { x: i.x, y: 0.9, z: i.z } : null; }
+    // Inside a room nothing is marked. Which thing to look at next is the
+    // question the room is asking, so the game does not answer it.
     return null;
   }
   if (L.doors) {
@@ -1485,13 +1475,6 @@ function objective() {
 const _v = V3();
 function project(x, y, z) { _v.set(x, y, z).project(camera); return { x: (_v.x + 1) / 2 * innerWidth, y: (1 - _v.y) / 2 * innerHeight, behind: _v.z > 1 }; }
 function promptLabel(it) {
-  if (it.kind === 'thing' && G.level.quest) {
-    const p = questProg(G.level.quest.id), it2 = G.level.quest.items.find(i => i.id === it.id.slice(2));
-    const st = it2 ? lookState(it2, p) : {};
-    if (st.gated) return { text: `${it.label()}　·　現在看不出什麼`, locked: true };
-    if (st.again) return { text: `再看一次　${it.label()}`, locked: false };
-    if (st.seen) return { text: `${it.label()}　✓`, locked: false };
-  }
   if (it.kind === 'door' && it.shut) return { text: `${it.label()}　·　還沒開放`, locked: true };
   return { text: `${it.verb}　${it.label()}`, locked: false };
 }
@@ -1550,10 +1533,9 @@ function drawMinimap() {
       mx.fillStyle = n && k === n ? '#eed49a' : h.H.css;
       mx.fillRect(X(h.x != null ? h.x : it.x) - 1.3 * s, Y(it.z) - 3, 2.6 * s, 6); });
   } else if (L.things) {
-    const p = questProg(L.quest.id);
-    L.things.forEach(th => { const st = lookState(th.it, p);
-      mx.fillStyle = st.again ? '#eed49a' : st.seen ? 'rgba(217,203,181,.45)' : '#8ddacb';
-      mx.beginPath(); mx.arc(X(th.lp.x), Y(th.lp.z), st.again ? 4.5 : 3.2, 0, 7); mx.fill(); });
+    L.things.forEach(th => {
+      mx.fillStyle = 'rgba(217,203,181,.75)';
+      mx.beginPath(); mx.arc(X(th.lp.x), Y(th.lp.z), 3.2, 0, 7); mx.fill(); });
     for (const a of Object.values(L.actors)) { mx.fillStyle = '#d9cbb5'; mx.beginPath(); mx.arc(X(a.pos.x), Y(a.pos.z), 4, 0, 7); mx.fill(); }
   }
   mx.fillStyle = '#eed49a'; mx.fillRect(X(-1), Y(L.D / 2) - 5, 2 * s, 5);
@@ -1570,7 +1552,7 @@ function drawMinimap() {
 const Dlg = { lines: [], i: 0, shown: 0, full: '', typing: false, resolve: null, opts: {}, actor: null,
   advance() { if (this.typing) { this.shown = this.full.length; this.typing = false; $('#dlg-text').textContent = this.full; return; } this.i++; if (this.i >= this.lines.length) this.end(); else this.show(); },
   skip() { Voice.stop(); this.i = this.lines.length; this.end(); },
-  end() { $('#dialog').hidden = true; if (this.actor) this.actor.talking = false; this.actor = null; if (!this.opts.keepShot) Cam.shot = null; const r = this.resolve; this.resolve = null; r && r(); },
+  end() { Voice.stop(); $('#dialog').hidden = true; if (this.actor) this.actor.talking = false; this.actor = null; if (!this.opts.keepShot) Cam.shot = null; const r = this.resolve; this.resolve = null; r && r(); },
   show() {
     const ln = this.lines[this.i], sp = speakerInfo(ln.who); if (ln.who === 'examine') sp.name = ln.title;
     if (this.actor) this.actor.talking = false; this.actor = sp.actor; if (sp.actor) sp.actor.talking = true;
@@ -1602,6 +1584,7 @@ function speakerInfo(key) {
 }
 const Panel = { wrap: $('#panel-wrap'), el: $('#panel'), on: {}, onClose: null, kind: null };
 function openPanel(html, { cls = '', on = {}, onClose = null, kind = 'panel' } = {}) {
+  Voice.stop();
   Panel.wrap.className = 'panel-wrap ' + cls; Panel.wrap.hidden = false; Panel.el.innerHTML = html; Panel.el.scrollTop = 0;
   Panel.on = { close: () => closePanel(), ...on }; Panel.onClose = onClose; Panel.kind = kind; G.moveTarget = null; G.auto = null;
   requestAnimationFrame(() => { const f = Panel.el.querySelector('[autofocus]') || Panel.el.querySelector('.btn.primary') || Panel.el.querySelector('button'); f && f.focus({ preventScroll: true }); });
@@ -1611,7 +1594,7 @@ function renderPanel(html) {
   Panel.el.innerHTML = html; Panel.el.scrollTop = st;
   if (fk) { const el = Panel.el.querySelector(`[data-fk="${fk}"]`); el && el.focus({ preventScroll: true }); }
 }
-function closePanel() { if (Panel.wrap.hidden) return; Panel.wrap.hidden = true; Panel.el.innerHTML = ''; const f = Panel.onClose; Panel.onClose = null; Panel.kind = null; f && f(); }
+function closePanel() { if (Panel.wrap.hidden) return; Voice.stop(); Panel.wrap.hidden = true; Panel.el.innerHTML = ''; const f = Panel.onClose; Panel.onClose = null; Panel.kind = null; f && f(); }
 Panel.el.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const fn = Panel.on[b.dataset.act]; if (fn) { e.preventDefault(); fn(b.dataset, b); } });
 Panel.wrap.addEventListener('pointerdown', e => { if (e.target === Panel.wrap && !['ceremony', 'create', 'cert'].includes(Panel.kind)) closePanel(); });
 Panel.el.addEventListener('input', e => {
@@ -1668,6 +1651,7 @@ function resetAll() { const keep = S.settings; S = freshSave(keep); persist(); l
    ════════════════════════════════════════════════════════════════════════ */
 function fade(on) { return new Promise(r => { $('#fade').classList.toggle('on', on); setTimeout(r, on ? 480 : 60); }); }
 async function switchLevel(build, mood, place) {
+  Voice.stop();
   G.cine = true; await fade(true); Voice.stop(); closePanel();
   if (G.level) { scene.remove(G.level.root); G.level.dispose(); }
   const L = build(); G.level = L; scene.add(L.root);
@@ -1693,23 +1677,28 @@ function examine(title, text) { say([{ who: 'examine', title, text }]); }
 function talkGuide() {
   const L = G.level;
   if (L.quest) {
-    const Q = L.quest, p = questProg(Q.id), B = boardsOf(Q).find(b => !p.boards[b.id]);
-    if (!B) { say([{ who: 'guide', text: '「都交代完了。從南邊的門可以回到廳裡。」' }]); return; }
-    const again = Q.items.filter(i => lookState(i, p).again);
-    const unseen = Q.items.filter(i => { const s = lookState(i, p); return !s.seen && !s.gated; });
-    const ask = (Q.turns || []).filter(x => holds2(p, x.needs) && !p.asked.includes(x.id));
-    const lines = [{ who: 'guide', text: `「現在要回答的是：${B.ask}」` }];
-    if (again.length) lines.push({ who: 'guide', text: `「${again[0].name}你看過了，可是你現在知道的比那時候多。回去再看一次。」` });
-    else if (ask.length) lines.push({ who: 'guide', text: `「${Q.cast.find(c => c.id === ask[0].who).name}那邊還有一句話可以問。」` });
-    else if (unseen.length) lines.push({ who: 'guide', text: `「${unseen[0].name}還沒看過。」` });
-    else lines.push({ who: 'guide', text: `「房間裡能看的都看了。走到交代板前面，挑 ${B.enough} 張支持你的證據。」` });
+    const Q = L.quest, p = questProg(Q.id);
+    const slot = Q.board.slots.find(s => !p.slots[s.id]);
+    if (!slot) { say([{ who: 'guide', text: '「都交代完了。從南邊的門可以回到廳裡。」' }]); return; }
+    const fam = Q.families[slot.family];
+    const members = Object.keys(Q.hypotheses).filter(h => Q.hypotheses[h].family === slot.family);
+    const ruled = new Set(p.runs.flatMap(r => r.rules));
+    const left = members.filter(h => !ruled.has(h));
+    const lines = [{ who: 'guide', text: `「現在要回答的是：${fam.ask}」` }];
+    if (left.length > 1) {
+      const a = Q.hypotheses[left[0]].text, b = Q.hypotheses[left[1]].text;
+      lines.push({ who: 'guide', text: `「還有 ${left.length} 種講法都和你手上的單子相容。」` });
+      lines.push({ who: 'guide', text: `「問你自己：如果「${a}」是真的，而「${b}」是假的，你會看到什麼不一樣的東西？去把那件事做出來。」` });
+    } else {
+      lines.push({ who: 'guide', text: '「剩下一種講法站著了。到桌子前面把那一行寫下來，連同撐住它的單子。」' });
+    }
     say(lines); return;
   }
   if (L.hi != null) {
     const H = HALLS[L.hi], done = S.closed || [];
-    const left = H.doors.filter(q => QUESTS[q] && !done.includes(q));
+    const open = H.doors.filter(q => QUESTS[q]), left = open.filter(q => !done.includes(q));
     say([{ who: 'guide', text: left.length
-      ? `「${H.name}有 ${left.length} 扇門還沒交代。〈${QUESTS[left[0]].title}〉就在那邊。」`
+      ? `「${H.name}這邊有 ${open.length} 扇門進得去，${left.length} 扇還沒交代。哪一扇都可以，沒有先後。」`
       : '「這個廳都交代完了。回大廳換一個廳吧。」' }]);
     return;
   }
@@ -1719,7 +1708,7 @@ function talkGuide() {
     : '「走到發亮的廳門前按 E 就能進去。四個廳可以用任何順序走。」' }]);
 }
 
-const Game = { enterHall, openDoor, lookAt, talkTo, openBoard, openNotes, openLedger,
+const Game = { enterHall, openDoor, lookAt, talkTo, openBoard, openBench, openNotes, openLedger,
   npcInteract, examine, leave: leaveRoom, openHelp };
 $('#btn-profile').onclick = () => { if (canControl()) openProfile(); };
 document.addEventListener('dragover', e => e.preventDefault()); document.addEventListener('drop', e => e.preventDefault());
@@ -1735,7 +1724,7 @@ function openProfile() {
     const html = head('偵探證', '個人檔案') + `<div class="profile"><div class="big-avatar"><img src="${PORTRAIT.player || ''}" alt="你的偵探"></div>
       <div><label class="label" for="pname2">偵探名字</label><input id="pname2" type="text" maxlength="8" value="${esc(S.name)}" autocomplete="off" style="width:100%;padding:.6em .9em;border-radius:12px;border:1px solid var(--line);background:#0b1c1d;font-size:1.05rem;margin-top:6px">
       <p class="muted" style="margin:.5em 0 .3em">Lv.${r.lv}　${esc(r.title)}　·　${S.xp}${r.next ? ' / ' + r.next : ''} XP</p><span class="xp" style="width:100%;display:block"><i style="width:${pct}%"></i></span></div></div>
-      <h3>已交代的案子</h3><div class="case-rows">${HALLS.flatMap(H => H.doors.filter(q => QUESTS[q]).map(q => { const pq = questProg(q), nb = boardsOf(QUESTS[q]).length, nd = Object.keys(pq.boards).length; return `<div class="${pq.done ? 'done' : ''}"><span>${pq.done ? '✦' : '·'}</span><div><b>${esc(QUESTS[q].title)}</b><br><small>${esc(H.name)}　·　線索 ${pq.clues.length}</small></div><em>${pq.done ? '✦ 已交代' : pq.seen ? `已答 ${nd}/${nb}` : '未開始'}</em></div>`; })).join('')}</div>
+      <h3>已交代的案子</h3><div class="case-rows">${HALLS.flatMap(H => H.doors.filter(q => QUESTS[q]).map(q => { const pq = questProg(q), nb = QUESTS[q].board.slots.length, nd = Object.keys(pq.slots).length; return `<div class="${pq.done ? 'done' : ''}"><span>${pq.done ? '✦' : '·'}</span><div><b>${esc(QUESTS[q].title)}</b><br><small>${esc(H.name)}　·　線索 ${pq.clues.length}</small></div><em>${pq.done ? '✦ 已交代' : pq.seen ? `已答 ${nd}/${nb}` : '未開始'}</em></div>`; })).join('')}</div>
       <h3>髮型</h3><div class="swatches">${HAIR_CHOICES.map((h, i) => `<button class="swatch ${look.hair === i ? 'on' : ''}" data-act="hair" data-i="${i}">${h.name}</button>`).join('')}</div>
       <h3>帽帶與領巾</h3><div class="swatches">${COAT_CHOICES.map((c, i) => `<button class="swatch ${look.coat === i ? 'on' : ''}" data-act="coat" data-i="${i}"><i style="background:${hex(c.c)}"></i>${c.name}</button>`).join('')}</div>
       <div class="actions"><button class="btn primary" data-act="save">完成 →</button></div>`;
@@ -1759,7 +1748,7 @@ $('#btn-menu').onclick = () => {
   const Q = G.level && G.level.quest, p = Q ? questProg(Q.id) : null;
   const where = Q ? Q.title : G.hall != null ? HALLS[G.hall].name : '證據之廳';
   openPanel(head('選單', esc(where)) +
-    (Q ? `<p class="muted">線索 ${p.clues.length}　·　已交代 ${Object.keys(p.boards).length} / ${boardsOf(Q).length}</p>` : '') +
+    (Q ? `<p class="muted">單子 ${p.runs.length} 張　·　已交代 ${Object.keys(p.slots).length} / ${Q.board.slots.length}</p>` : '') +
     `<div class="menu-grid stack">
       <button class="btn" data-act="m-notes">調查手記</button>
       <button class="btn" data-act="m-led">結案登記簿</button>
@@ -1870,7 +1859,7 @@ async function boot() {
   setTimeout(() => $('#loading').classList.add('done'), 150);
   if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => {};
   if (TEST) window.__halls = { G, get S() { return S; }, HALLS, QUESTS, questProg,
-    goFoyer, enterHall, openDoor, enterQuest, lookAt, talkTo, openBoard, refreshMarks,
+    goFoyer, enterHall, openDoor, enterQuest, lookAt, talkTo, openBoard, openBench, questProg, purse,
     interact, closePanel, Panel, Dlg, Cam, applyQuality, qName,
     get info() { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }; },
     tp(x, z) { G.player.place(x, z, G.player.heading); G.moveTarget = null; },
@@ -2168,15 +2157,22 @@ function revealThing(th) {
    12b. SAVE — what the building remembers about each quest
    ════════════════════════════════════════════════════════════════════════ */
 function questProg(id) {
-  if (!S.quests[id]) S.quests[id] = { seen: false, clues: [], flags: [], looked: [], asked: [], boards: {}, tries: 0, done: false };
-  return S.quests[id];
+  const base = { seen: false, looked: [], asked: [], have: [], can: [],
+    runs: [], slots: {}, tries: 0, spent: 0, topups: 0, done: false };
+  const p = S.quests[id];
+  if (!p) return (S.quests[id] = base);
+  for (const k of Object.keys(base)) if (p[k] === undefined) p[k] = base[k];  // older saves
+  return p;
 }
-const holds = (p, c) => p.clues.includes(c) || p.flags.includes(c);
-function grant(Q, p, list) {
+/* Credits left. Running out never shuts anyone out: the supervisor tops it up,
+   and the record keeps the count. */
+const purse = (Q, p) => Q.budget.credits + p.topups * Q.budget.topup - p.spent;
+function unlock(Q, p, opens) {
   const fresh = [];
-  for (const c of list || []) if (!holds(p, c)) { (Q.clues[c] ? p.clues : p.flags).push(c); fresh.push(c); }
+  for (const id of (opens || {}).samples || []) if (!p.can.includes(id)) { p.can.push(id); fresh.push(Q.samples.find(s => s.id === id)); }
+  for (const id of (opens || {}).assays || []) if (!p.can.includes(id)) { p.can.push(id); fresh.push(Q.assays.find(a => a.id === id)); }
   if (fresh.length) persist();
-  return fresh;
+  return fresh.filter(Boolean);
 }
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -2374,12 +2370,12 @@ function buildQuest(qid) {
     const fv = [Math.sin(ry), Math.cos(ry)];
     const fx = x + fv[0] * (fp.d / 2 + 0.78), fz = z + fv[1] * (fp.d / 2 + 0.78);
     const lp = V3(x, fp.y + 0.28, z);
-    const mark = Labels.add('lbl-pin', '?', () => lp, { scale: 9, min: 0.5, max: 1.1, range: 22 });
-    L.things.push({ it, mark, lp, y0: fp.y + 0.28,
-      group: built.group, face: built.face, shown: p.looked.includes(it.id + '+') });
+    L.things.push({ it, lp, y0: fp.y + 0.28, group: built.group, face: built.face });
+    const bench = !!it.bench;
     L.addInter({ id: 'it' + it.id, kind: 'thing', x: fx, z: fz, r: 1.5, y: fp.y + 0.4,
       hx: x, hz: z, hw: fp.w, hh: fp.y, hd: fp.d,
-      verb: '查看', label: () => it.name, act: () => Game.lookAt(it.id) });
+      verb: bench ? '填單' : '查看', label: () => it.name,
+      act: () => bench ? Game.openBench() : Game.lookAt(it.id) });
   });
   L.updaters.push((dt, t) => L.things.forEach((th, i) => { th.lp.y = th.y0 + Math.sin(t * 2.0 + i * 1.7) * 0.035; }));
 
@@ -2415,10 +2411,10 @@ function buildQuest(qid) {
     for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(30, 200 + i * 42); g.lineTo(w - 30, 200 + i * 42); g.stroke(); }
   }, { glow: 0.95 });
   bp.position.z = 0.09; bg.add(bp); L.wallify(bg, 'N');
-  L.boardLabel = Labels.add('lbl-sign active', `<b>交代板</b><small>把你的判斷交給${esc(Q.client.name)}</small>`,
+  L.boardLabel = Labels.add('lbl-sign active', `<b>${esc(Q.board.title)}</b><small>寫三行，每一行附上你的單子</small>`,
     V3(0, 2.72, bz), { scale: 10, min: 0.45, max: 1, range: 24 });
   L.addInter({ id: 'board', kind: 'board', x: 0, z: bz + 1.3, r: 1.7, y: 2.6,
-    hx: 0, hz: bz, hw: 3.0, hh: 2.5, hd: 0.5, verb: '交代', label: () => '交代板', act: () => Game.openBoard() });
+    hx: 0, hz: bz, hw: 3.0, hh: 2.5, hd: 0.5, verb: '交代', label: () => Q.board.title, act: () => Game.openBoard() });
 
   // Dressing: the room should feel like a place, not a test sheet.
   const dress = Q.room.dress;
@@ -2440,235 +2436,301 @@ function buildQuest(qid) {
 }
 
 /* ════════════════════════════════════════════════════════════════════════
-   23. LOOKING, ASKING, AND SAYING WHAT YOU THINK
+   23. LOOKING, ASKING, AND RUNNING THE LAB
    ════════════════════════════════════════════════════════════════════════ */
 
-/* A thing is worth a second look when it has been looked at once AND the
-   investigator now holds what its second reading turns on. The room marks
-   those, so nobody has to re-check sixteen objects by hand. */
-function lookState(it, p) {
-  const seen = p.looked.includes(it.id);
-  return {
-    seen,
-    gated: !!(it.needs && !holds(p, it.needs)),
-    again: !!(seen && it.again && holds(p, it.again.has) && !p.looked.includes(it.id + '+'))
-  };
+/* Nothing in a room hands over evidence. Things give you somewhere to look and
+   people give you somewhere to ask; the evidence only comes out of experiments
+   the investigator designs, and most designs settle nothing. */
+
+const sampleOf = (Q, id) => Q.samples.find(s => s.id === id);
+const assayOf = (Q, id) => Q.assays.find(a => a.id === id);
+const armOf = (Q, id) => Q.arms.find(c => c.id === id);
+const runKey = r => `${r.sample}|${r.assay}|${r.arm}`;
+
+function gained(list) {
+  if (!list.length) return '';
+  return `<p class="gained">用得上了：${list.map(x => esc(x.name)).join('、')}</p>`;
 }
 
-function refreshMarks() {
-  const L = G.level; if (!L || !L.quest) return;
-  const Q = L.quest, p = questProg(Q.id);
-  for (const th of L.things || []) {
-    const s = lookState(th.it, p);
-    Labels.set(th.mark,
-      'lbl-pin' + (s.again ? ' again' : s.seen ? ' found' : s.gated ? ' shut' : ''),
-      s.again ? '!' : s.seen ? '✓' : '?');
-    if (p.looked.includes(th.it.id + '+')) revealThing(th);
-  }
-  for (const [id, a] of Object.entries(L.actors || {})) {
-    if (!a.qmark) continue;
-    const open = (Q.turns || []).some(t => t.who === id && holds2(p, t.needs) && !p.asked.includes(t.id));
-    Labels.set(a.qmark, 'lbl-pin' + (open ? ' again' : ' found'), open ? '!' : '·');
-  }
-  if (L.boardLabel) {
-    const bs = boardsOf(Q), left = bs.filter(b => !p.boards[b.id]).length;
-    Labels.set(L.boardLabel, 'lbl-sign ' + (left ? 'active' : 'done'),
-      left ? `<b>交代板</b><small>還有 ${left} 件事要回答</small>` : '<b>交代板</b><small>已經交代完</small>');
-  }
-  updateHUD();
-}
-
-const boardsOf = Q => Array.isArray(Q.board) ? Q.board : [Q.board];
-const holds2 = (p, need) => !need || holds(p, need);
-const clueCard = c => `<div class="clue"><b>${esc(c.name)}</b><p>${esc(c.line)}</p></div>`;
-
-function gained(Q, fresh) {
-  const cs = fresh.filter(c => Q.clues[c]);
-  return cs.length ? `<div class="gained"><span class="label">記下來了</span>${cs.map(c => clueCard(Q.clues[c])).join('')}</div>` : '';
-}
-
-/* ── Looking ─────────────────────────────────────────────────────────────── */
 function lookAt(id) {
-  const L = G.level, Q = L.quest, p = questProg(Q.id), it = Q.items.find(i => i.id === id);
-  if (!it) return;
-  const st = lookState(it, p);
-  if (st.gated) {
-    say([{ who: 'guide', text: '「這個現在看不出什麼。先去問問別人，或者找到能讓它說話的那一張。」' }]);
-    return;
-  }
-  const second = st.again, body = second ? it.again.text : it.look;
-  const mark = second ? it.id + '+' : it.id;
-  const already = p.looked.includes(mark);
-  if (!already) p.looked.push(mark);
-  const fresh = already ? [] : grant(Q, p, second ? it.again.gives : it.gives);
-  persist(); Sound.sfx('paper');
-
-  const more = !second && it.again && !p.looked.includes(it.id + '+')
-    ? '<p class="aside">這東西看起來還有話沒說完。等你知道得多一點，再回來看一次。</p>' : '';
+  const L = G.level, Q = L.quest, p = questProg(Q.id);
+  const it = Q.items.find(x => x.id === id); if (!it) return;
+  const first = !p.looked.includes(id);
+  if (first) { p.looked.push(id); persist(); }
+  const fresh = unlock(Q, p, it.opens);
   openPanel(
-    head(second ? '再看一次' : '查看', it.name) +
-    `<p class="look">${esc(body)}</p>${gained(Q, fresh)}${more}` +
-    '<div class="row"><button class="btn primary" data-act="close">好</button></div>',
-    { kind: 'look', onClose: refreshMarks });
+    `<div class="look"><div class="panel-head"><span class="label">${esc(it.name)}</span></div>` +
+    `<p>${esc(it.look)}</p>${gained(fresh)}</div>`,
+    { kind: 'look' });
+  Voice.speak(it.look, 'guide');
 }
 
-/* ── Asking ──────────────────────────────────────────────────────────────── */
+/* ── people ─────────────────────────────────────────────────────────────── */
+
 function talkTo(who) {
-  const L = G.level, Q = L.quest, p = questProg(Q.id), c = Q.cast.find(x => x.id === who);
-  if (!c) return;
-  const turn = (Q.turns || []).find(t => t.who === who && holds2(p, t.needs) && !p.asked.includes(t.id));
-  if (turn) { askTurn(turn, c); return; }
-  const key = p.done && c.says.done ? 'done' : p.asked.length && c.says.mid ? 'mid' : 'open';
-  say([{ who: c.id, text: '「' + c.says[key] + '」' }]).then(refreshMarks);
+  const L = G.level, Q = L.quest, p = questProg(Q.id);
+  const c = Q.cast.find(x => x.id === who); if (!c) return;
+  const line = p.done ? c.says.done : p.asked.length ? c.says.mid : c.says.open;
+  say([{ who: c.id, text: line }], { keepShot: true }).then(() => askMenu(c));
 }
 
-function askTurn(turn, c) {
-  const Q = G.level.quest, p = questProg(Q.id);
-  const draw = msg => openPanel(
-    head(c.name + '　' + c.role, turn.ask) +
-    (msg ? `<p class="back">${esc(msg)}</p>` : '') +
-    '<div class="opts">' + turn.options.map((o, i) =>
-      `<button class="btn opt" data-act="pick" data-i="${i}" data-fk="o${i}">${esc(o.text)}</button>`).join('') +
-    '</div>',
-    { kind: 'turn', onClose: refreshMarks,
-      on: { pick: d => {
-        const o = turn.options[+d.i];
-        if (!o.ok) { p.tries++; persist(); Sound.sfx('wrong'); draw(o.back); return; }
-        p.asked.push(turn.id);
-        const fresh = grant(Q, p, o.gives);
-        persist(); Sound.sfx('good');
-        closePanel();
-        say([{ who: c.id, text: '「' + (c.says[o.says] || c.says.open) + '」' }])
-          .then(() => {
-            const g = gained(Q, fresh);
-            if (g) openPanel(head('記下來了', c.name + '說的話') + g +
-              '<div class="row"><button class="btn primary" data-act="close">好</button></div>',
-              { kind: 'look', onClose: refreshMarks });
-            else refreshMarks();
-          });
-      } } });
-  draw('');
-}
-
-/* ── The board ───────────────────────────────────────────────────────────────
-   One submission: what you think, and the evidence for it, handed over
-   together and graded once. A wrong hand-over is answered in character; the
-   reasoning behind each wrong answer is only explained after it is settled,
-   because explaining it earlier would give the answer away. */
-function openBoard() {
-  const Q = G.level.quest, p = questProg(Q.id);
-  const B = boardsOf(Q).find(b => !p.boards[b.id]);
-  if (B) boardPanel(B); else showPaper(Q, p);
-}
-
-function boardPanel(B) {
-  const Q = G.level.quest, p = questProg(Q.id), bs = boardsOf(Q);
-  const n = bs.indexOf(B) + 1;
-  let pick = null, sel = [], note = '';
-  const have = () => p.clues.filter(c => Q.clues[c]);
-
+function askMenu(c) {
+  const L = G.level, Q = L.quest, p = questProg(Q.id);
   const draw = () => {
-    const ready = pick !== null && sel.length === B.enough;
-    const html =
-      head(`交代　${n} / ${bs.length}`, B.ask) +
-      (note ? `<p class="back">${esc(note)}</p>` : '') +
-      '<div class="opts">' + B.options.map((o, i) =>
-        `<button class="btn opt${i === pick ? ' sel' : ''}" data-act="pick" data-i="${i}" data-fk="b${i}">${esc(o.text)}</button>`).join('') +
-      '</div>' +
-      `<div class="support"><span class="label">${esc(B.supportAsk)}</span>
-        <small>挑 ${B.enough} 項，目前 ${sel.length} 項。</small>
-        <div class="clues">` + (have().length ? have().map(c =>
-        `<button class="btn clue-pick${sel.includes(c) ? ' sel' : ''}" data-act="tog" data-c="${c}" data-fk="c${c}">
-          <b>${esc(Q.clues[c].name)}</b><span>${esc(Q.clues[c].line)}</span></button>`).join('')
-        : '<p class="look">手上還沒有證據。先在房間裡走一圈。</p>') + '</div></div>' +
-      `<div class="row"><button class="btn primary" data-act="hand"${ready ? '' : ' disabled'}>交給${esc(Q.client.name)}</button>
-        <button class="btn" data-act="close">再想一下</button></div>`;
-    Panel.wrap.hidden ? openPanel(html, opts) : renderPanel(html);
+    const open = (c.asks || []).filter(a =>
+      (!a.needs || p.looked.includes(a.needs)) && (!a.topup || purse(Q, p) < 6));
+    const rows = open.map(a => {
+      const asked = p.asked.includes(a.id) && !a.repeat, poor = !asked && a.cost > purse(Q, p);
+      return `<button class="opt ask${asked ? ' used' : ''}" data-act="ask" data-id="${a.id}"${poor ? ' disabled' : ''}>` +
+        `<span>${esc(a.q)}</span><em>${a.topup ? '＋' + Q.budget.topup + ' 點' : a.cost ? a.cost + ' 點' : '免費'}</em></button>`;
+    }).join('');
+    openPanel(
+      `<div class="ask-sheet"><div class="panel-head"><span class="label">${esc(c.name)}</span>` +
+      `<span class="purse">剩 ${purse(Q, p)} 點</span></div>` +
+      `<p class="aside">${esc(c.role)}</p><div class="opts">${rows}</div>` +
+      (p.asked.length ? '' : '<p class="aside">問話也要扣額度。先想清楚你要分開的是哪兩種可能。</p>'),
+      { kind: 'ask', on: { ask: d => {
+        const a = (c.asks || []).find(x => x.id === d.id); if (!a) return;
+        const again = p.asked.includes(a.id);
+        if (a.topup) { p.topups++; if (!again) p.asked.push(a.id); persist(); updateHUD(); }
+        else if (!again) { p.spent += a.cost; p.asked.push(a.id); persist(); updateHUD(); }
+        const fresh = again ? [] : unlock(Q, p, a.opens);
+        closePanel();
+        say([{ who: c.id, text: a.a }], { keepShot: true }).then(() => {
+          if (fresh.length) toast(`用得上了：${fresh.map(x => x.name).join('、')}`);
+          draw();
+        });
+      } } });
   };
-
-  const opts = { kind: 'board', onClose: refreshMarks, on: {
-    pick: d => { pick = +d.i; note = ''; draw(); },
-    tog: d => {
-      const c = d.c;
-      // at the limit, a new card takes the place of the one chosen first, so a
-      // click is never silently ignored
-      sel = sel.includes(c) ? sel.filter(x => x !== c)
-        : sel.length < B.enough ? [...sel, c] : [...sel.slice(1), c];
-      note = ''; draw();
-    },
-    hand: () => {
-      const o = B.options[pick];
-      const back = B.support.filter(s => sel.includes(s)).length;
-      if (!o.ok) {
-        p.tries++; persist(); Sound.sfx('wrong');
-        note = o.nudge; pick = null; draw(); return;
-      }
-      if (back < B.enough) {
-        p.tries++; persist(); Sound.sfx('wrong');
-        const stray = sel.find(s => !B.support.includes(s));
-        note = stray
-          ? `${Q.client.name}看了看那幾張：「${Q.clues[stray].name}這一張，跟你剛才講的那句話是同一件事嗎？」`
-          : `${Q.client.name}把紙推回來：「你講的那句話，靠的是哪幾張？」`;
-        draw(); return;
-      }
-      p.boards[B.id] = { pick: o.id, cited: [...sel], tries: p.tries }; persist(); Sound.sfx('good');
-        if (!S.awarded[Q.id + ':' + B.id]) {
-          S.awarded[Q.id + ':' + B.id] = true;
-          // 60 for the verdict, up to 20 more for reaching it without wrong turns
-          S.xp += 60 + Math.max(0, 20 - p.tries * 4);
-          persist(); updateHUD();
-        }
-      closePanel();
-      const c = Q.cast.find(x => x.role === '委託人') || Q.cast[0];
-      say([{ who: c.id, text: '「' + B.reply + '」' }]).then(() => {
-        const left = boardsOf(Q).filter(b => !p.boards[b.id]);
-        if (left.length) { refreshMarks(); openBoard(); }
-        else { if (!p.done) { p.done = true; S.closed = [...new Set([...(S.closed || []), Q.id])]; persist(); } showPaper(Q, p); }
-      });
-    }
-  } };
   draw();
 }
 
-/* ── The credit, and why the other answers were wrong ──────────────────────
-   Shown only now. Knowing the paper, or the reasoning behind each trap, would
-   have given the answers away. */
-function showPaper(Q, p) {
-  const bs = boardsOf(Q);
-  const said = bs.map(B => {
-    const r = p.boards[B.id]; if (!r) return '';
-    const right = B.options.find(x => x.id === r.pick);
-    return `<div class="said"><span class="label">${esc(B.ask)}</span>
-      <p>${esc(right.text)}</p>
-      <small>${r.cited.map(c => esc(Q.clues[c].name)).join('　·　')}</small>
-      <ul class="whys"><li class="ok"><b>為什麼這樣說得通</b>${esc(right.why)}</li>` +
-      B.options.filter(o => !o.ok).map(o =>
-        `<li><b>「${esc(o.text)}」為什麼不行</b>${esc(o.why)}</li>`).join('') +
-      '</ul></div>';
-  }).join('');
-  const pp = Q.paper;
-  openPanel(
-    head('這件事的根據', Q.title) + said +
-    `<div class="paper"><p class="cite">${esc(pp.authors)} ${esc(pp.title)}.
-      <i>${esc(pp.journal)}</i> ${pp.year}${pp.vol ? ';' + pp.vol : ''}${pp.pages ? ':' + pp.pages : ''}.</p>
-      <p><a href="https://pubmed.ncbi.nlm.nih.gov/${pp.pmid}/" target="_blank" rel="noopener">PubMed ${pp.pmid}</a></p>
-      <p class="aside">${esc(pp.note)}</p></div>` +
-    '<div class="row"><button class="btn primary" data-act="close">收起來</button></div>',
-    { kind: 'paper', onClose: refreshMarks });
+/* ── the bench ──────────────────────────────────────────────────────────── */
+
+/* The result of a design the quest did not author. It is never a number: an
+   honest non-result says what the design cannot separate, and nothing more. */
+function blankRun(Q, s, a, c) {
+  if (!a.needs.includes(s.what))
+    return { shows: `${a.blank}你給的是「${s.name}」，做不出來。`, rules: [], supports: [], refused: true };
+  if (c.id === 'c_none')
+    return { shows: `做出來了，可是沒有另一組數字站在旁邊，這個結果分不開任何一種可能。`, rules: [], supports: [] };
+  return { shows: `做出來了，可是「${s.name}」這份資料裡分不出「${c.name}」這兩邊，所以這個比較做不成。`, rules: [], supports: [] };
 }
 
-/* ── The notebook ────────────────────────────────────────────────────────── */
+function findRun(Q, s, a, c) {
+  return Q.runs.find(r => r.sample === s.id && r.assay === a.id && r.arm === c.id) || null;
+}
+
+function openBench() {
+  const L = G.level, Q = L.quest, p = questProg(Q.id);
+  let sel = { sample: null, assay: null, arm: null }, note = '';
+  const draw = () => {
+    const owned = id => p.have.includes(id);
+    const avail = id => p.can.includes(id);
+    const cell = (kind, x, extra) => {
+      const on = sel[kind] === x.id;
+      const cost = kind === 'sample' && !owned(x.id) ? x.cost : kind === 'assay' ? x.cost : 0;
+      return `<button class="chip${on ? ' on' : ''}" data-act="pick" data-kind="${kind}" data-id="${x.id}">` +
+        `<b>${esc(x.name)}</b><span>${esc(x.note)}</span>` +
+        (cost ? `<em>${cost} 點</em>` : extra ? `<em>${extra}</em>` : '') + `</button>`;
+    };
+    const samples = Q.samples.filter(s => avail(s.id)).map(s => cell('sample', s, owned(s.id) ? '已調閱' : '')).join('');
+    const assays = Q.assays.filter(a => avail(a.id)).map(a => cell('assay', a)).join('');
+    const arms = Q.arms.map(c => cell('arm', c, '')).join('');
+    const s = sel.sample && sampleOf(Q, sel.sample), a = sel.assay && assayOf(Q, sel.assay), c = sel.arm && armOf(Q, sel.arm);
+    const cost = (s && !owned(s.id) ? s.cost : 0) + (a ? a.cost : 0);
+    const ready = s && a && c, poor = ready && cost > purse(Q, p);
+    openPanel(
+      `<div class="bench"><div class="panel-head"><span class="label">檢驗申請單</span>` +
+      `<span class="purse">剩 ${purse(Q, p)} 點</span></div>` +
+      `<div class="col"><h4>檢體</h4><div class="chips">${samples || '<p class="aside">還沒有可以調閱的東西。去房間裡看看，或者問人。</p>'}</div></div>` +
+      `<div class="col"><h4>方法</h4><div class="chips">${assays || '<p class="aside">還沒有可以做的檢驗。</p>'}</div></div>` +
+      `<div class="col"><h4>跟什麼比</h4><div class="chips">${arms}</div></div>` +
+      `<div class="run-bar">` +
+      `<p class="note">${note ? esc(note) : ready ? `要花 ${cost} 點。` : '三欄都要填。第三欄最多人空著。'}</p>` +
+      `<button class="go" data-act="go"${ready && !poor ? '' : ' disabled'}>送單</button>` +
+      `</div>` +
+      (p.runs.length ? `<p class="aside">已經跑過 ${p.runs.length} 張單子，手記裡看得到。</p>` : '') +
+      `</div>`,
+      { kind: 'bench', on: {
+        pick: d => { sel[d.kind] = sel[d.kind] === d.id ? null : d.id; note = ''; draw(); },
+        go: () => {
+          const s = sampleOf(Q, sel.sample), a = assayOf(Q, sel.assay), c = armOf(Q, sel.arm);
+          const paid = (p.have.includes(s.id) ? 0 : s.cost) + a.cost;
+          const found = findRun(Q, s, a, c), res = found || blankRun(Q, s, a, c);
+          // a refused design costs only the sample you pulled, not the assay
+          p.spent += res.refused ? (p.have.includes(s.id) ? 0 : s.cost) : paid;
+          if (!p.have.includes(s.id)) p.have.push(s.id);
+          const rec = { sample: s.id, assay: a.id, arm: c.id, shows: res.shows,
+            rules: res.rules || [], supports: res.supports || [], why: res.why || '',
+            quote: res.quote || '', at: p.runs.length + 1 };
+          if (!p.runs.some(r => runKey(r) === runKey(rec))) p.runs.push(rec);
+          persist(); updateHUD();
+          showResult(Q, rec, () => { sel = { sample: null, assay: null, arm: null }; note = ''; draw(); });
+        }
+      } });
+  };
+  draw();
+}
+
+function showResult(Q, rec, back) {
+  const s = sampleOf(Q, rec.sample), a = assayOf(Q, rec.assay), c = armOf(Q, rec.arm);
+  const idle = !rec.rules.length && !rec.supports.length;
+  openPanel(
+    `<div class="result"><div class="panel-head"><span class="label">第 ${rec.at} 張單子</span></div>` +
+    `<p class="design">${esc(s.name)} ／ ${esc(a.name)} ／ ${esc(c.name)}</p>` +
+    `<p class="shows">${esc(rec.shows)}</p>` +
+    (idle ? `<p class="idle">這一張分不開任何一種可能。</p>` : '') +
+    `<div class="run-bar"><p class="note"></p><button class="go" data-act="back">再填一張</button></div></div>`,
+    { kind: 'result', on: { back: () => back() } });
+  Voice.speak(rec.shows, 'guide');
+}
+
+/* ── the briefing sheet ─────────────────────────────────────────────────── */
+
+function openBoard() {
+  const L = G.level, Q = L.quest, p = questProg(Q.id);
+  if (p.done) return showPaper(Q, p);
+  boardPanel(Q, p);
+}
+
+function boardPanel(Q, p) {
+  let open = Q.board.slots.find(s => !p.slots[s.id]) || Q.board.slots[0];
+  let pick = null, cite = [], note = '';
+  const draw = () => {
+    const slot = open, settled = !!p.slots[slot.id];
+    const tabs = Q.board.slots.map(s =>
+      `<button class="tab${s.id === slot.id ? ' on' : ''}${p.slots[s.id] ? ' ok' : ''}" data-act="tab" data-id="${s.id}">${esc(s.label)}</button>`).join('');
+    const opts = slot.options.map(o =>
+      `<button class="opt${pick === o.id ? ' on' : ''}" data-act="pick" data-id="${o.id}"${settled ? ' disabled' : ''}>${esc(o.text)}</button>`).join('');
+    const runs = p.runs.map(r => {
+      const on = cite.includes(runKey(r));
+      return `<button class="run-card${on ? ' sel' : ''}" data-act="cite" data-k="${runKey(r)}"${settled ? ' disabled' : ''}>` +
+        `<b>第 ${r.at} 張</b><span>${esc(r.shows)}</span></button>`;
+    }).join('');
+    openPanel(
+      `<div class="sheet"><div class="panel-head"><span class="label">${esc(Q.board.title)}</span>` +
+      `<span class="purse">剩 ${purse(Q, p)} 點</span></div>` +
+      `<p class="aside">${esc(Q.board.intro)}</p><div class="tabs">${tabs}</div>` +
+      `<h4>${esc(Q.families[slot.family].ask)}</h4><div class="opts">${opts}</div>` +
+      `<h4>你要拿哪幾張單子來撐這句話</h4>` +
+      `<div class="runs">${runs || '<p class="aside">你還沒有跑過任何單子。</p>'}</div>` +
+      `<div class="run-bar"><p class="note">${esc(note)}</p>` +
+      `<button class="go" data-act="hand"${pick && cite.length && !settled ? '' : ' disabled'}>交出這一行</button></div></div>`,
+      { kind: 'board', on: {
+        tab: d => { open = Q.board.slots.find(s => s.id === d.id); pick = null; cite = []; note = ''; draw(); },
+        pick: d => { pick = pick === d.id ? null : d.id; note = ''; draw(); },
+        cite: d => { cite = cite.includes(d.k) ? cite.filter(x => x !== d.k) : [...cite, d.k]; note = ''; draw(); },
+        hand: () => judge(Q, p, open, pick, cite, draw, n => { note = n; })
+      } });
+  };
+  draw();
+}
+
+/* The verdict is right when the cited runs leave exactly one possibility
+   standing: every rival contradicted, and the answer itself supported by
+   something the investigator actually ran. */
+function judge(Q, p, slot, pickId, cite, draw, setNote) {
+  const fam = Q.families[slot.family];
+  const mentor = Q.board.mentor || Q.cast[0].id, voice = Q.board.voice || Q.cast[0].id;
+  const chosen = p.runs.filter(r => cite.includes(runKey(r)));
+  const members = Object.keys(Q.hypotheses).filter(h => Q.hypotheses[h].family === slot.family);
+  const truthIdx = members.indexOf(fam.truth);
+  const right = slot.options[truthIdx];
+  const ruled = new Set(chosen.flatMap(r => r.rules));
+  const rivals = members.filter(h => h !== fam.truth);
+  const missing = rivals.filter(h => !ruled.has(h));
+  const supported = chosen.some(r => (r.supports || []).includes(fam.truth));
+  p.tries++;
+
+  if (pickId !== right.id) {
+    // the answer is wrong: say which of the student's own runs contradicts it
+    const picked = members[slot.options.findIndex(o => o.id === pickId)];
+    const against = p.runs.find(r => r.rules.includes(picked));
+    persist();
+    return say([{ who: mentor, text: against
+      ? `你自己第 ${against.at} 張單子就和這句話對不起來了。再看一次那張。`
+      : '這句話你還沒有單子撐得住。先想：如果它是真的，你會看到什麼？去把那件事做出來。' }],
+      { keepShot: true }).then(draw);
+  }
+  if (missing.length) {
+    persist();
+    return say([{ who: mentor, text:
+      `這句話我同意，可是你交的單子還留著 ${missing.length} 種別的講法沒有擋掉。` +
+      `其中一種是「${Q.hypotheses[missing[0]].text}」。你要怎麼把它排除？` }],
+      { keepShot: true }).then(draw);
+  }
+  if (!supported) {
+    persist();
+    return say([{ who: mentor, text:
+      '你把別的可能都擋掉了，可是沒有一張單子正面撐住你這句話。排除不等於證明。' }],
+      { keepShot: true }).then(draw);
+  }
+
+  p.slots[slot.id] = { pick: pickId, cite: [...cite], tries: p.tries };
+  if (!S.awarded[Q.id + ':' + slot.id]) {
+    S.awarded[Q.id + ':' + slot.id] = true;
+    // 60 for the line, up to 20 more for reaching it without wasted credits
+    S.xp += 60 + Math.max(0, 20 - Math.max(0, p.spent - 23) * 2);
+    persist(); updateHUD();
+  }
+  const all = Q.board.slots.every(s => p.slots[s.id]);
+  if (all && !p.done) { p.done = true; if (!S.closed.includes(Q.id)) S.closed.push(Q.id); }
+  persist(); Sound.sfx('good'); updateHUD();
+  say([{ who: voice, text: Q.board.reply[slot.id] }], { keepShot: true })
+    .then(() => { if (p.done) showPaper(Q, p); else draw(); });
+}
+
+function showPaper(Q, p) {
+  const P = Q.paper;
+  const lines = Q.board.slots.map(slot => {
+    const fam = Q.families[slot.family];
+    const members = Object.keys(Q.hypotheses).filter(h => Q.hypotheses[h].family === slot.family);
+    const given = p.slots[slot.id];
+    const cited = p.runs.filter(r => (given.cite || []).includes(runKey(r)));
+    const whys = members.map((h, i) => h === fam.truth
+      ? `<li class="ok"><b>為什麼這樣說得通</b>${esc(slot.options[i].text)}——` +
+        `${cited.filter(r => (r.supports || []).includes(h)).map(r => esc(r.shows)).join(' ') || ''}</li>`
+      : `<li><b>「${esc(slot.options[i].text)}」為什麼不行</b>` +
+        `${esc((p.runs.find(r => r.rules.includes(h)) || {}).shows || '這一條你沒有自己擋掉，是被別的單子連帶排除的。')}</li>`).join('');
+    return `<div class="whyblock"><h4>${esc(fam.ask)}</h4>` +
+      `<p class="said">${esc(slot.options.find(o => o.id === given.pick).text)}</p>` +
+      `<p class="support">${cited.map(r => '第 ' + r.at + ' 張').join(' · ')}</p>` +
+      `<ul class="whys">${whys}</ul></div>`;
+  }).join('');
+  const waste = p.spent - 23;
+  openPanel(
+    `<div class="paper"><div class="panel-head"><span class="label">這件事的根據</span></div>` +
+    `<h2>${esc(Q.title)}</h2>${lines}` +
+    `<p class="led">你一共跑了 ${p.runs.length} 張單子，用掉 ${p.spent} 點` +
+    (p.topups ? `（中間追加過 ${p.topups} 次）` : '') + '。' +
+    (p.runs.filter(r => !r.rules.length && !r.supports.length).length
+      ? `其中 ${p.runs.filter(r => !r.rules.length && !r.supports.length).length} 張分不開任何東西——真的做研究就是這樣。` : '') + '</p>' +
+    `<p class="cite">${esc(P.authors)} ${esc(P.title)}. <i>${esc(P.journal)}</i> ${P.year};${esc(P.vol)}:${esc(P.pages)}. PubMed ${esc(P.pmid)}</p>` +
+    `<p class="aside">${esc(P.note)}</p></div>`,
+    { kind: 'paper' });
+}
+
 function openNotes() {
   const L = G.level, Q = L && L.quest;
   if (!Q) { say([{ who: 'guide', text: '「手記在房間裡才翻得開。先進一扇門吧。」' }]); return; }
-  const p = questProg(Q.id), have = p.clues.filter(c => Q.clues[c]);
-  const bs = boardsOf(Q), left = bs.filter(b => !p.boards[b.id]);
+  const p = questProg(Q.id);
+  const left = Q.board.slots.filter(s => !p.slots[s.id]);
+  const rows = p.runs.map(r => {
+    const idle = !r.rules.length && !r.supports.length;
+    return `<div class="run-row${idle ? ' idle' : ''}"><b>第 ${r.at} 張</b>` +
+      `<small>${esc(sampleOf(Q, r.sample).name)} ／ ${esc(assayOf(Q, r.assay).name)} ／ ${esc(armOf(Q, r.arm).name)}</small>` +
+      `<p>${esc(r.shows)}</p>` + (idle && r.why ? `<em>${esc(r.why)}</em>` : '') + '</div>';
+  }).join('');
   openPanel(
     head('調查手記', Q.title) +
     `<p class="aside">${esc(Q.client.name)}問的是：${esc(Q.client.asks)}</p>` +
-    (left.length ? `<p class="look">還要回答：${esc(left[0].ask)}</p>` : '<p class="look">三件事都交代完了。</p>') +
-    (have.length ? '<div class="clues read">' + have.map(c => clueCard(Q.clues[c])).join('') + '</div>'
-      : '<p class="look">還沒有記下任何東西。房間裡發亮的地方都可以看。</p>') +
+    (left.length ? `<p class="look">還要回答：${esc(Q.families[left[0].family].ask)}</p>`
+      : '<p class="look">三行都交代完了。</p>') +
+    `<p class="aside">額度剩 ${purse(Q, p)} 點，跑過 ${p.runs.length} 張單子。</p>` +
+    (rows ? `<div class="runs read">${rows}</div>`
+      : '<p class="look">還沒有跑過任何單子。房間裡走一圈，然後到工作檯填一張。</p>') +
     '<div class="row"><button class="btn primary" data-act="close">闔上</button></div>',
     { kind: 'notes' });
 }
@@ -2748,7 +2810,7 @@ function openDoor(hi, di) {
     `<div class="client"><span class="label">委託人</span><b>${esc(Q.client.name)}</b>
       <small>${esc(Q.client.is)}</small><p>「${esc(Q.client.asks)}」</p></div>` +
     (p.done ? '<p class="aside">這件事你已經交代過了。再進去可以重看房間和根據。</p>'
-      : p.seen ? `<p class="aside">上次留下 ${p.clues.length} 條線索。</p>` : '') +
+      : p.seen ? `<p class="aside">上次跑過 ${p.runs.length} 張單子，額度還剩 ${purse(Q, p)} 點。</p>` : '') +
     `<div class="row"><button class="btn primary" data-act="go">${p.done ? '再進去' : p.seen ? '繼續查' : '進去'}</button>
       <button class="btn" data-act="close">先不要</button></div>`,
     { kind: 'door', on: { go: () => { closePanel(); enterQuest(qid); } } });
@@ -2763,7 +2825,6 @@ async function enterQuest(qid) {
     Cam.tYaw = 0; Cam.tPitch = 0.52; Cam.tDist = baseDist(); snapCamera();
   });
   G.quest = qid; document.body.className = 'in-room'; G.mode = 'play';
-  refreshMarks();
   if (!p.seen) {
     p.seen = true; persist();
     const c = Q.cast.find(x => x.role === '委託人') || Q.cast[0];
@@ -2776,10 +2837,10 @@ async function enterQuest(qid) {
     el.hidden = true; document.body.classList.remove('cine-bars'); G.cine = false;
     await say([
       { who: c.id, text: '「' + c.says.open + '」' },
-      { who: 'guide', text: '「先在房間裡走一圈。看得到的都看，看不懂的先記著。」' }
+      { who: 'guide', text: '「房間裡的東西只會給你方向。證據要自己做出來——工作檯上那張申請單，三欄都要填。」' },
+      { who: 'guide', text: `「額度 ${purse(Q, p)} 點。問一句、調一份、做一次檢驗，都要扣。想清楚再送單。」` }
     ]);
-    refreshMarks();
-  } else toast(p.done ? '這件事已經交代過了' : `繼續查　手上有 ${p.clues.length} 條線索`, p.done ? 'good' : '');
+  } else toast(p.done ? '這件事已經交代過了' : `繼續查　額度剩 ${purse(Q, p)} 點`, p.done ? 'good' : '');
 }
 
 /* The way out of whichever room the player is in. */
