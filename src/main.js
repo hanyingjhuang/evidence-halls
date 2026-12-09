@@ -1475,7 +1475,7 @@ function objective() {
 const _v = V3();
 function project(x, y, z) { _v.set(x, y, z).project(camera); return { x: (_v.x + 1) / 2 * innerWidth, y: (1 - _v.y) / 2 * innerHeight, behind: _v.z > 1 }; }
 function promptLabel(it) {
-  if (it.kind === 'door' && it.shut) return { text: `${it.label()}　·　還沒開放`, locked: true };
+  if (it.kind === 'door' && it.shut) return { text: `${it.label()}　·　還在寫`, locked: true };
   return { text: `${it.verb}　${it.label()}`, locked: false };
 }
 let lastPrompt = null;
@@ -2801,7 +2801,7 @@ async function enterHall(i) {
 function openDoor(hi, di) {
   const H = HALLS[hi], qid = H.doors[di], Q = QUESTS[qid];
   if (!Q) {
-    say([{ who: 'guide', text: `「這扇門還鎖著。門牌寫的是〈${PLANNED[qid]}〉，房間還沒整理好。」` }]);
+    say([{ who: 'guide', text: `「〈${PLANNED[qid]}〉這一間還在寫，裡面是空的。沒有鎖著的門——寫好的隨時可以進，順序你自己決定。」` }]);
     return;
   }
   const p = questProg(qid);
