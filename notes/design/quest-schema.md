@@ -1,87 +1,116 @@
-# What a quest file holds, and what the gate will not let through
+# How a quest works, and what the gate will not let through
 
-A quest is one file under `src/quests/`. It is data, not code: the engine reads
-it and builds the room. `tools/gate.js` reads the same file and refuses it if
-the puzzle does not hold. Write the quest, run `node tools/gate.js`, fix what it
+A quest is one file under `src/quests/`. It is data, not code. The engine reads
+it and builds a room; `tools/gate.js` reads the same file and refuses it if the
+puzzle does not hold. Write the quest, run `node tools/gate.js`, fix what it
 names, and only then look at the room.
+
+## The idea
+
+The student is not looking for answers that are hidden in the room. The room
+holds no answers. It holds materials, methods, people, and a question. The
+student decides what to run, and most of what they can run will not settle
+anything — not because it fails, but because the design cannot separate the
+possibilities on the table. Choosing a design that can is the whole exercise.
 
 ## The shape
 
 ```js
 export default {
-  id, hall, door,              // where its door is
-  title, subtitle,
-  client: { name, is, asks },  // who is waiting, and the question in their words
-  room: { shell, light, dress },
-  cast:  [ { id, name, role, at:[x,z], body, says:{ open, mid, done, ...keys } } ],
-  items: [ { id, name, at:[x,z], is, art, look, gives, needs,
-             again: { has, text, gives } } ],
-  clues: { id: { name, line } },
-  turns: [ { id, who, needs, ask, options:[ { text, ok, gives, says, back } ] } ],
-  board: [ { id, ask, reply, options:[ { id, text, ok, why, nudge } ],
-             support, supportAsk, enough } ],
+  id, hall, door, title, subtitle,
+  client: { name, is, asks },
+  room:   { shell, light, dress },
+  budget: { credits, label, topup },
+
+  hypotheses: { h_id: { family, text } },   // what the case could be
+  families:   { fam_id: { truth, ask } },   // one true answer per question
+
+  samples: [ { id, name, what, cost, note } ],
+  assays:  [ { id, name, needs, cost, note, blank } ],
+  arms:    [ { id, name, note } ],          // what you compare against
+
+  runs: [ { sample, assay, arm, shows, rules, supports, why, quote } ],
+
+  items: [ { id, name, at, is, art, look, bench, opens } ],
+  cast:  [ { id, name, role, at, body, says, asks } ],
+  board: { title, intro, mentor, voice, slots, reply },
   paper: { authors, title, journal, year, vol, pages, pmid, note }
 };
 ```
 
-`is` picks the furniture that holds a thing: `poster` `chart` `paper` `screen`
-`cloth` `card`. `art.kind` picks what is drawn on it: `big` `funnel` `rows`
-`bracket` `forest` `curve` `scatter` `cyto` `quote` `badge`. The two are
-independent, so a new quest combines them rather than writing canvas code.
-`art.then` is the face the thing shows once its second reading has happened.
+## The three columns
 
-## Hints behind clues, clues behind hints
+An experiment is a sample, a method, and a comparator. The third is the one
+students leave blank, and leaving it blank is the commonest way to produce a
+true result that decides nothing. The engine answers a design in one of three
+ways:
 
-A thing's `look` is what anyone walking past would see. Its `again.text` is what
-the same thing says once the investigator holds `again.has` — and that is
-usually where the evidence is. The poster says 81%. Only after the investigator
-knows that 92 people enrolled does the same poster say that 81% counted 75.
+- **A written result.** The combination is in `runs`. `shows` is the readout,
+  in numbers; the reading is the student's job. `rules` lists the possibilities
+  the result contradicts, `supports` the ones it backs.
+- **A refusal.** The method cannot be run on that material, so the lab says so
+  and charges only for the material.
+- **An honest non-result.** Anything else. The engine says what the design
+  cannot separate and gives no figure, because a figure nobody measured is a
+  fabrication.
 
-Three rules keep that from becoming a maze:
+T01 has 378 combinations, 21 of them written, 8 of them necessary. Nine of the
+written ones settle nothing. That ratio is deliberate and the gate enforces it:
+a design where every experiment pays off teaches the opposite of research.
 
-- A second reading needs the thing to have been **looked at once** and the key
-  to be **in hand**. A thing cannot gate its first and second look on the same
-  key; the gate fails that, because the second text would show first.
-- A thing with a second reading left to give is marked `!` in the room, on the
-  minimap, and in the line under the compass. Nobody has to re-check sixteen
-  objects by hand.
-- `needs` hides a thing's meaning, never the thing. A gated thing still shows
-  its name and says, in character, that it means nothing yet.
+## Grading is elimination
 
-## The board
+A verdict is right when the cited runs **contradict every rival** and **support
+the answer**. Picking the right sentence is not enough, and neither is ruling
+everything out without evidence for what remains. The supervisor's replies are
+specific: she names which rival is still standing, or which of the student's own
+runs contradicts what they just wrote. A wrong attempt costs nothing but the
+count, and the reasoning behind each wrong answer is withheld until the case is
+settled.
 
-Each question takes an answer **and** its evidence, handed over together and
-graded once. Three rules:
+## Hints behind clues
 
-- `enough` is strictly less than `support.length`. Several different sets pass,
-  so an investigator who reasons correctly is not rejected for citing one card
-  rather than another. The gate fails a board where only one set works.
-- Every wrong option carries a `nudge`, which is what the client says when it is
-  handed over — a question that points at the hole, never the answer. `why`, the
-  reasoning, is withheld until the case is settled.
-- `reply` is what the client says when that question is answered. It belongs to
-  the question, not to the person, so the replies follow the argument.
+Nothing in a room gives evidence. A thing gives you somewhere to look: its
+`opens` makes a sample or a method available, and that is all. People work the
+same way, and asking costs credits, so a question is a choice like an experiment
+is. The gate fails any item that tries to hand over a finding.
 
-A wrong answer costs nothing but a `tries` count, which trims the experience
-awarded. The nudge is usually the clue.
+Nothing marks what to do next. No second-look pins, no waypoint, no count of
+things unseen, no minimap state. Which thing to examine next is the question the
+room is asking, and the game does not answer it. The guide, when asked, states
+which explanations are still standing and asks what would distinguish them.
 
-## Every clue carries weight
+## One budget
 
-The gate fails a clue that backs no answer and opens nothing. A clue exists to
-support a verdict (`board[].support`) or to open a second reading or a
-conversation (`needs`, `again.has`). Anything else is decoration, and decoration
-in a puzzle reads as a lead.
+Questions and experiments draw on the same credits. The cheapest honest route
+through T01 costs 23 of 30, so a thoughtful student finishes with a little room
+and a scattershot one does not. Running out never shuts anyone out: the
+supervisor tops it up, and the closing record says how many credits were spent
+and how many runs settled nothing.
 
-## Length
+## What the gate proves
 
-Fifteen to thirty minutes is the target, and it is a consequence, not a setting.
-T01 reaches it with 16 things, 6 of which have a second reading, 8 conversations
-and 3 verdicts: about 41 deliberate actions and 4,500 characters of Chinese.
-The gate reports those counts. It does not claim a number of minutes, because
-only playing it says that.
+Before a room is ever built, `node tools/gate.js` checks that
+
+- every family has one true answer and at least two rivals;
+- every rival is contradicted by some result the student can obtain;
+- the true answer is positively supported by one;
+- **each verdict has at least two independent routes**, so there is no single
+  key sequence;
+- the cheapest route fits the budget, and does not fit it too easily;
+- the option space is at least twenty times the necessary runs, so the puzzle
+  cannot be brute-forced;
+- at least three in ten written results settle nothing, and each says why;
+- no board option text contains a number, which would put the finding in the
+  question;
+- **every result carrying a number carries the sentence from the paper it came
+  from**;
+- every method can actually be run on the material its written result uses;
+- the room has exactly one bench, and someone can top the budget up.
 
 ## Scientific accuracy
 
-Every number comes from the full text of the paper in `paper`, read before the
-quest is written. The traps are real misreadings of that paper, not invented
-errors. A quest whose paper has not been read in full is not written.
+Every number comes from the full text of the paper named in `paper`, read before
+the quest was written, and sits beside the sentence it came from in `quote`. The
+rival explanations are real misreadings of that paper, not invented errors. A
+quest whose paper has not been read in full does not get written.
