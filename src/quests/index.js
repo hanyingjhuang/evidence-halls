@@ -2,6 +2,7 @@
    A hall shows five doors. A door is dark until its quest is written; the gate
    (tools/gate.js) checks each quest before it is allowed in here. */
 
+import m03 from './m03.js';
 import t01 from './t01.js';
 import t02 from './t02.js';
 import t03 from './t03.js';
@@ -37,6 +38,6 @@ export const PLANNED = {
   t09: '麵包坊裡最大的一盤', t10: '夜市旋轉木馬的紅鈕'
 };
 
-const LIST = [t01, t02, t03, t04, t05, t06, t07, t10];
+const LIST = [m03, t01, t02, t03, t04, t05, t06, t07, t10];
 export const QUESTS = Object.fromEntries(LIST.map(q => [q.id, q]));
 export default QUESTS;
