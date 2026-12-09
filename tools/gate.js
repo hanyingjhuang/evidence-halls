@@ -54,8 +54,29 @@ const ENGINE = (() => {
     take();
     return out;
   };
+  /* Which art fields each kind cannot do without. Naming a kind is not enough:
+     every FACE function reads `a.<field>`, and the ones it dereferences
+     (`a.rows.forEach`, `a.pts.map`) throw when the field is absent, which takes
+     the whole room down rather than drawing something plain. */
+  const needs = () => {
+    const at = src.indexOf('const FACE = {');
+    if (at < 0) return null;
+    let i = src.indexOf('{', at), depth = 0, end = i;
+    for (; end < src.length; end++) {
+      if (src[end] === '{') depth++;
+      else if (src[end] === '}' && --depth === 0) break;
+    }
+    const out = {};
+    for (const part of src.slice(i + 1, end).split(/\n  (?=[a-z]+\(c, w, h, a\))/)) {
+      const m = part.match(/^\s*(?:\/\*[\s\S]*?\*\/\s*)?([a-z]+)\(/);
+      if (!m) continue;
+      out[m[1]] = [...new Set([...part.matchAll(/\ba\.([a-zA-Z]+)\s*(?:\.\w|\[)/g)].map(x => x[1]))];
+    }
+    return out;
+  };
   return { face: keysOf('FACE'), holder: keysOf('HOLDER'), shell: keysOf('SHELL'),
-           light: keysOf('LIGHTMOOD'), body: keysOf('PEOPLE') };
+           light: keysOf('LIGHTMOOD'), body: keysOf('PEOPLE'), dress: keysOf('DRESS'),
+           needs: needs() };
 })();
 
 const fails = [];
@@ -266,9 +287,13 @@ for (const [id, Q] of Object.entries(QUESTS)) {
   };
   vocab(ENGINE.shell, Q.room.shell, '房型');
   vocab(ENGINE.light, Q.room.light, '光線');
+  vocab(ENGINE.dress, Q.room.dress, '佈置');
   for (const it of Q.items) {
     vocab(ENGINE.holder, it.is, `${it.id} 的家具`);
     vocab(ENGINE.face, it.art && it.art.kind, `${it.id} 的畫面`);
+    const need = ENGINE.needs && it.art && ENGINE.needs[it.art.kind];
+    for (const f of need || [])
+      if (it.art[f] === undefined) fail(id, `${it.id} 的 ${it.art.kind} 畫面少了 ${f}，畫的時候會讓整個房間掛掉`);
   }
   for (const c of Q.cast) vocab(ENGINE.body, c.body, `${c.id} 的身形`);
 }

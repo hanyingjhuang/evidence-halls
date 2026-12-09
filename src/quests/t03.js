@@ -214,7 +214,7 @@ export default {
       opens: { samples: ['s_relapse', 's_baseline'], assays: ['a_bcma', 'a_sbcma'] } },
 
     { id: 'bench', name: '檢驗室的工作檯', at: [7.0, -1.0], is: 'screen', bench: true,
-      art: { kind: 'scatter', dense: true, tag: 'AUC', axes: ['劑量', '擴增'] },
+      art: { kind: 'scatter', xlab: '劑量', ylab: '擴增', note: '每一點是一位病人' },
       look: '螢幕上停著一張沒有標題的散布圖。鍵盤旁邊壓著一張空白申請單：檢體、方法、跟什麼比，三欄都要填。',
       opens: { samples: ['s_kinetics', 's_enrolled'], assays: ['a_persist', 'a_ada'] } }
   ],

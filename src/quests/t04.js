@@ -206,7 +206,7 @@ export default {
       opens: { samples: ['s_til', 's_ipi'], assays: ['a_logistics'] } },
 
     { id: 'board', name: '賽事成績板', at: [-6.8, -2.6], is: 'chart',
-      art: { kind: 'curve', title: '完賽時間', axes: ['時間', '人數'] },
+      art: { kind: 'curve', title: '完賽時間分布', pts: [[0, 1], [1, 0.82], [2, 0.63], [3, 0.52], [4, 0.46]], open: true, xlab: '小時' },
       look: '成績板上只有兩個數字：最快和中位。何明森說，有一年中位進步了二十分鐘，後來才發現那年天氣太熱，慢的人根本沒上場。',
       opens: { samples: ['s_follow'], assays: ['a_pfs', 'a_os', 'a_response'] } },
 
@@ -216,7 +216,7 @@ export default {
       opens: { assays: ['a_ae', 'a_neutro'] } },
 
     { id: 'bench', name: '研究室的工作檯', at: [7.0, -1.0], is: 'screen', bench: true,
-      art: { kind: 'forest', dense: true, tag: 'HR', axes: ['風險比'] },
+      art: { kind: 'forest', rows: [['無惡化存活', 0.50, 0.35, 0.72], ['總存活', 0.83, 0.54, 1.27]] },
       look: '螢幕上停著一張森林圖，每一條線都帶著一段區間。鍵盤旁邊壓著一張空白申請單：資料、方法、跟什麼比，三欄都要填。',
       opens: { samples: ['s_make', 's_qol'], assays: ['a_qol'] } }
   ],

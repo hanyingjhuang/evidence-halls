@@ -1896,6 +1896,36 @@ const SHELL = {
 };
 const LIGHTMOOD = { morning: skyMorning, afternoon: skyDay, dusk: skyDusk, evening: skySunset, night: skyNight };
 
+/* What the room is a room IN. The gate checks a quest's `dress` against these
+   keys, so a name with no entry cannot quietly fall through to a bare room. */
+const crate = (g, x, z, s = 1, m = M.woodMid) => B(0.66 * s, 0.44 * s, 0.5 * s, m, x, 0.22 * s, z, g);
+const DRESS = {
+  plain: { view: '窗外的光照進來。' },
+  school: { view: '窗外是國小的操場，有人在跑步。',
+    props: L => [[-2.0, -5.6], [1.4, -5.6]].forEach(([x, z]) => { stool(L.static, x, z); L.circle(x, z, 0.26); }) },
+  station: { view: '窗外是客運月台，一班車正要進站。',
+    props: L => { const g = L.static, x0 = -1.9, z0 = -5.5;   // a waiting bench, not a lab bench
+      B(2.0, 0.06, 0.44, M.woodMid, x0, 0.44, z0, g);
+      B(2.0, 0.34, 0.05, M.woodMid, x0, 0.66, z0 - 0.2, g);
+      [-0.85, 0.85].forEach(dx => B(0.08, 0.42, 0.4, M.woodDark, x0 + dx, 0.21, z0, g));
+      L.circle(x0, z0, 0.6);
+      L.examine(x0, z0, '候車長椅', '木頭被坐得發亮。等車的人來來去去，椅子記得的比紀錄板多。', { r: 1.5, hw: 1.1, hd: 0.5, hh: 0.9, y: 0.6 }); } },
+  market: { view: '窗外是早市，有人在收攤。',
+    props: L => { [[-2.4, -5.5, 1], [-1.6, -5.5, 0.8], [-2.0, -5.5, 0.6]].forEach(([x, z, s], i) => crate(L.static, x, z + i * 0.04, s));
+      L.circle(-2.0, -5.5, 0.5);
+      L.examine(-2.0, -5.5, '疊起來的木箱', '箱子上還有攤商寫的斤兩。每一箱都秤過，可是沒有人記得秤本身多久沒校過。', { r: 1.4, hw: 0.9, hd: 0.7, hh: 0.8, y: 0.6 }); } },
+  archive: { view: '窗外天色漸暗，樓下有人在跑步。',
+    props: L => { bookshelf(L, 'W', -5.0, 1.8, 2.2);
+      [[-2.3, -5.5, 0.9], [-1.5, -5.5, 0.9]].forEach(([x, z, s]) => crate(L.static, x, z, s, M.woodDark));
+      L.circle(-1.9, -5.5, 0.5);
+      L.examine(-1.9, -5.5, '封好的紙箱', '箱子外面寫著年份。裡面是歷年的報名表——完賽的和沒完賽的，本來都在同一箱。', { r: 1.4, hw: 0.9, hd: 0.6, hh: 0.8, y: 0.6 }); } },
+  fairground: { view: '窗外是夜市，旋轉木馬的燈還亮著。',
+    props: L => { sconce(L, 'W', -1.0, 2.3, 0xffb45a, 5); sconce(L, 'W', 3.0, 2.3, 0xffb45a, 5);
+      [[-2.3, -5.5, 0.85], [-1.5, -5.5, 0.7]].forEach(([x, z, s]) => crate(L.static, x, z, s, M.plasticD));
+      L.circle(-1.9, -5.5, 0.5);
+      L.examine(-1.9, -5.5, '零件箱', '箱子裡是備用的馬達和幾顆燈泡。最上面一層放著一顆沒拆封的紅色按鈕。', { r: 1.4, hw: 0.9, hd: 0.6, hh: 0.8, y: 0.6 }); } }
+};
+
 /* ── What a quest's things look like ─────────────────────────────────────── */
 /* Two data-driven halves. `is` picks the furniture that holds the thing and the
    size of its face; `art.kind` picks what is drawn on that face. A new quest
@@ -2428,14 +2458,11 @@ function buildQuest(qid) {
   L.addInter({ id: 'board', kind: 'board', x: 0, z: bz + 1.3, r: 1.7, y: 2.6,
     hx: 0, hz: bz, hw: 3.0, hh: 2.5, hd: 0.5, verb: '交代', label: () => Q.board.title, act: () => Game.openBoard() });
 
-  // Dressing: the room should feel like a place, not a test sheet.
-  const dress = Q.room.dress;
-  if (dress === 'school') {
-    [4.6, 1.2, -2.4].forEach(t => windowPane(L, 'W', t, 2.2, 1.7, 1.3, LIGHTMOOD[Q.room.light] || skyDay, false, '窗外是國小的操場，有人在跑步。'));
-    [[-2.0, -5.6], [1.4, -5.6]].forEach(([x, z]) => { stool(L.static, x, z); L.circle(x, z, 0.26); });
-  } else {
-    [4.6, 1.2, -2.4].forEach(t => windowPane(L, 'W', t, 2.2, 1.7, 1.3, LIGHTMOOD[Q.room.light] || skyDay, false, '窗外的光照進來。'));
-  }
+  // Dressing: the room should feel like a place, not a test sheet. Each entry
+  // gets the window's view line and whatever few props make it that place.
+  const dress = DRESS[Q.room.dress] || DRESS.plain;
+  [4.6, 1.2, -2.4].forEach(t => windowPane(L, 'W', t, 2.2, 1.7, 1.3, LIGHTMOOD[Q.room.light] || skyDay, false, dress.view));
+  dress.props && dress.props(L);
   bookshelf(L, 'E', -4.2, 2.2, 2.5);
   sconce(L, 'E', 2.6); sconce(L, 'N', -4.5, 2.4, 0xffc77a, 3); sconce(L, 'N', 4.5, 2.4, 0xffc77a, 3);
   decoPlant(L, -6.6, -5.9, 1.0); decoPlant(L, 6.6, 5.0, 1.0);

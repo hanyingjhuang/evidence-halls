@@ -207,7 +207,7 @@ export default {
       opens: { samples: ['s_missed'], assays: ['a_rate'] } },
 
     { id: 'target', name: '去年的營運目標書', at: [-6.8, -2.6], is: 'chart',
-      art: { kind: 'bracket', title: '目標對實績', axes: ['目標', '實績'] },
+      art: { kind: 'bracket', cap: '去年底先訂下的門檻', fine: '成績出來以後不能再改' },
       look: '目標書是去年底就寫好的，上面有一個事先定下的數字。范站長說這樣比較公平：「目標要先訂，不能等成績出來再訂。」',
       opens: { samples: ['s_protocol'], assays: ['a_design'] } },
 
@@ -217,7 +217,7 @@ export default {
       opens: { samples: ['s_lit'], assays: ['a_cross'] } },
 
     { id: 'bench', name: '研究室的工作檯', at: [7.0, -1.0], is: 'screen', bench: true,
-      art: { kind: 'funnel', dense: true, tag: '111', axes: ['收案', '輸注'] },
+      art: { kind: 'funnel', steps: [['收案', 111], ['做出細胞', 110], ['接受輸注', 101]], mid: '每一層都少掉幾個人', hidden: true },
       look: '螢幕上停著一張漏斗圖，從上到下每一層都少掉幾個人。鍵盤旁邊壓著一張空白申請單：資料、方法、跟什麼比，三欄都要填。',
       opens: { samples: ['s_rescue', 's_blood'], assays: ['a_rate', 'a_ongoing', 'a_ae', 'a_kinetics'] } }
   ],

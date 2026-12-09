@@ -232,7 +232,7 @@ export default {
       opens: { samples: ['s_relapse', 's_site'], assays: ['a_flow'] } },
 
     { id: 'bench', name: '研究室的工作檯', at: [7.0, -1.0], is: 'screen', bench: true,
-      art: { kind: 'curve', dense: true, tag: 'CAR', axes: ['天', '血中訊號'] },
+      art: { kind: 'curve', title: '血中訊號', pts: [[0, 0.1], [14, 0.95], [21, 0.08], [42, 0.4], [90, 0.5]], open: true, xlab: '天' },
       look: '螢幕上停著一條曲線，中間有一段急降，後面又慢慢爬上來。鍵盤旁邊壓著一張空白申請單：檢體、方法、跟什麼比，三欄都要填。',
       opens: { samples: ['s_blood', 's_screen', 's_product'], assays: ['a_response', 'a_qc'] } }
   ],
