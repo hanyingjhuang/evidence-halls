@@ -19,6 +19,7 @@ import t04 from './t04.js';
 import t05 from './t05.js';
 import t06 from './t06.js';
 import t07 from './t07.js';
+import t08 from './t08.js';
 import t10 from './t10.js';
 
 export const HALLS = [
@@ -47,6 +48,6 @@ export const PLANNED = {
   t09: '麵包坊裡最大的一盤', t10: '夜市旋轉木馬的紅鈕'
 };
 
-const LIST = [m01, m02, m03, m04, m05, m06, m07, m08, m09, m10, t01, t02, t03, t04, t05, t06, t07, t10];
+const LIST = [m01, m02, m03, m04, m05, m06, m07, m08, m09, m10, t01, t02, t03, t04, t05, t06, t07, t08, t10];
 export const QUESTS = Object.fromEntries(LIST.map(q => [q.id, q]));
 export default QUESTS;
