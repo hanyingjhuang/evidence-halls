@@ -5,3 +5,6 @@ notes/scaffold/
 
 # Scraped paper full texts: copyrighted, kept locally for reference only
 notes/papers/
+
+# Teacher-only answer key and its generator: never ships
+notes/teacher/
