@@ -2603,7 +2603,7 @@ function openBench() {
           if (!p.have.includes(s.id)) p.have.push(s.id);
           const rec = { sample: s.id, assay: a.id, arm: c.id, shows: res.shows,
             rules: res.rules || [], supports: res.supports || [], why: res.why || '',
-            where: res.where || '', at: p.runs.length + 1 };
+            where: res.where || '', src: res.src || '', at: p.runs.length + 1 };
           if (!p.runs.some(r => runKey(r) === runKey(rec))) p.runs.push(rec);
           persist(); updateHUD();
           showResult(Q, rec, () => { sel = { sample: null, assay: null, arm: null }; note = ''; draw(); });
@@ -2613,6 +2613,15 @@ function openBench() {
   draw();
 }
 
+/* A case draws on several papers; every written result says which one it came from. */
+function papersOf(Q) { return Q.papers || (Q.paper ? [Object.assign({ key: 'A' }, Q.paper)] : []); }
+function paperOf(Q, key) { return papersOf(Q).find(x => x.key === key) || null; }
+function shortCite(x) { return x.short || ((x.authors || '').split(/[,， ]/)[0] + ' ' + x.year); }
+function sourceLine(Q, rec) {
+  const x = rec.src && paperOf(Q, rec.src);
+  return x ? `${shortCite(x)}　${rec.where}` : rec.where;
+}
+
 function showResult(Q, rec, back) {
   const s = sampleOf(Q, rec.sample), a = assayOf(Q, rec.assay), c = armOf(Q, rec.arm);
   const idle = !rec.rules.length && !rec.supports.length;
@@ -2620,7 +2629,7 @@ function showResult(Q, rec, back) {
     `<div class="result"><div class="panel-head"><span class="label">第 ${rec.at} 張單子</span></div>` +
     `<p class="design">${esc(s.name)} ／ ${esc(a.name)} ／ ${esc(c.name)}</p>` +
     `<p class="shows">${esc(rec.shows)}</p>` +
-    (rec.where ? `<p class="where">出處　${esc(rec.where)}</p>` : '') +
+    (rec.where ? `<p class="where">出處　${esc(sourceLine(Q, rec))}</p>` : '') +
     (idle ? `<p class="idle">這一張分不開任何一種可能。</p>` : '') +
     `<div class="run-bar"><p class="note"></p><button class="go" data-act="back">再填一張</button></div></div>`,
     { kind: 'result', on: { back: () => back() } });
@@ -2723,7 +2732,6 @@ function judge(Q, p, slot, pickId, cite, draw, setNote) {
 }
 
 function showPaper(Q, p) {
-  const P = Q.paper;
   const lines = Q.board.slots.map(slot => {
     const fam = Q.families[slot.family];
     const members = Object.keys(Q.hypotheses).filter(h => Q.hypotheses[h].family === slot.family);
@@ -2747,8 +2755,12 @@ function showPaper(Q, p) {
     (p.topups ? `（中間追加過 ${p.topups} 次）` : '') + '。' +
     (p.runs.filter(r => !r.rules.length && !r.supports.length).length
       ? `其中 ${p.runs.filter(r => !r.rules.length && !r.supports.length).length} 張分不開任何東西——真的做研究就是這樣。` : '') + '</p>' +
-    `<p class="cite">${esc(P.authors)} ${esc(P.title)}. <i>${esc(P.journal)}</i> ${P.year};${esc(P.vol)}:${esc(P.pages)}. PubMed ${esc(P.pmid)}</p>` +
-    `<p class="aside">${esc(P.note)}</p></div>`,
+    `<div class="cites"><h4>這個案子是從這幾篇論文拼起來的</h4>` +
+    papersOf(Q).map(x =>
+      `<p class="cite">${x.role ? `<b>${esc(x.role)}</b><br>` : ''}` +
+      `${esc(x.authors)} ${esc(x.title)}. <i>${esc(x.journal)}</i> ${x.year};${esc(x.vol)}:${esc(x.pages)}. PubMed ${esc(x.pmid)}</p>`
+    ).join('') + '</div>' +
+    `<p class="aside">${esc(Q.note || (Q.paper && Q.paper.note) || '')}</p></div>`,
     { kind: 'paper' });
 }
 

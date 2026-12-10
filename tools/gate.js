@@ -288,7 +288,31 @@ for (const [id, Q] of Object.entries(QUESTS)) {
     if (who && !Q.cast.some(c => c.id === who)) fail(id, `board 指定的 ${who} 不在這一關的人物裡`);
   }
 
-  if (!Q.paper || !Q.paper.pmid) fail(id, '沒有附上依據的論文');
+  // A case is built from several related publications; every result says which one it came from.
+  const papers = Q.papers || (Q.paper ? [Object.assign({ key: 'A' }, Q.paper)] : []);
+  if (!papers.length) fail(id, '沒有附上依據的論文');
+  const keys = new Set();
+  for (const x of papers) {
+    if (!x.pmid) fail(id, `論文「${x.title || x.key}」沒有 PMID`);
+    if (!x.key) fail(id, `論文「${x.title}」沒有 key，結果就指不到它`);
+    if (keys.has(x.key)) fail(id, `論文 key 重複：${x.key}`);
+    keys.add(x.key);
+    if (!x.role) warn(id, `論文 ${x.key} 沒有寫 role，結案時讀者看不出它負責哪一段`);
+  }
+  if (Q.papers) {
+    if (papers.length < 5) fail(id, `只有 ${papers.length} 篇論文；一個案子要從五篇以上拼起來`);
+    // every written result must name its source, and every paper must actually carry one
+    const used = new Set();
+    for (const r of Q.runs) {
+      const tag = `${r.sample}+${r.assay}+${r.arm}`;
+      if (r.where && !r.src) fail(id, `${tag}：寫了出處段落卻沒說是哪一篇`);
+      if (r.src && !keys.has(r.src)) fail(id, `${tag}：指到不存在的論文 ${r.src}`);
+      if (r.src) used.add(r.src);
+    }
+    for (const x of papers) if (!used.has(x.key)) fail(id, `論文 ${x.key}（${x.short || x.title}）沒有任何一張單子用到，不該列在這裡`);
+  } else {
+    warn(id, '還是單篇論文的舊格式，尚未改寫成多篇拼起來的案子');
+  }
 
   const asks = Q.cast.reduce((n, c) => n + (c.asks || []).length, 0);
   const chars = JSON.stringify(Q).replace(/[^一-鿿]/g, '').length;
